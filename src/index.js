@@ -17,7 +17,7 @@ const STATIC_CACHE = 'public, max-age=86400';
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', ...extra } });
 const html = (body, extra = {}) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://flisk.si; font-src https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si", ...extra } });
 // The Astryx page serves its own script, styles and fonts, so font-src allows 'self'.
-const nextHtml = (body) => html(body, { 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si" });
+const nextHtml = (body, extra = {}) => html(body, { ...extra, 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si" });
 const today = () => new Date().toISOString().slice(0, 10);
 const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -108,7 +108,8 @@ async function route(req, env, deps = {}) {
     if (lp === '/example') return nextHtml(nextPage({ planId: 'example', share: { host: lang === 'lv' ? 'piemērs' : 'an example', summary: EXAMPLE.product }, index: false, lang }));
     if (lp === '/') {
       // A link with ?url= only fills the box: a plan costs a model call, so a person presses the button.
-      return nextHtml(nextPage({ prefill: httpUrl(url.searchParams.get('url')), index: !url.search, lang }));
+      // A filled-in or tracked link is never indexed: the page says so in a meta tag and, for crawlers that read only headers, here.
+      return nextHtml(nextPage({ prefill: httpUrl(url.searchParams.get('url')), index: !url.search, lang }), url.search ? { 'x-robots-tag': 'noindex, nofollow' } : {});
     }
     const np = /^\/p\/([0-9a-f]{12})$/.exec(lp);
     if (np) {

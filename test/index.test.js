@@ -49,6 +49,8 @@ describe('routes', () => {
     expect(s.modelCalls()).toBe(0);
     expect(await (await s.get('/')).text()).not.toContain('noindex');
     expect(await (await s.get('/?url=https%3A%2F%2Fa.com%2F')).text()).toContain('noindex');
+    expect((await s.get('/?url=https%3A%2F%2Fa.com%2F')).headers.get('x-robots-tag')).toContain('noindex');
+    expect((await s.get('/')).headers.get('x-robots-tag')).toBeNull();
   });
 
   test('makes a plan, saves it, and reads it back', async () => {
