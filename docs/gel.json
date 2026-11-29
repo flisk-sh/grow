@@ -22,5 +22,51 @@
     "rendered": {
       "result": "bench/next-cta-rendered.json"
     }
+  },
+  "north_star_candidate": {
+    "metric": "plans that lead to a first customer reply, reported by the people who got them",
+    "state": "not-measured",
+    "declared": "2026-11-29",
+    "review_by": "2027-02-27",
+    "owner": "odykyi",
+    "promote_when": [
+      "Grow can count a reply or a sent email without a login, from opt-in reports, not a proxy",
+      "four weeks of those counts exist",
+      "a baseline can be measured the same way without spending the shared daily model budget"
+    ]
+  },
+  "brief": {
+    "result": "docs/brief.json",
+    "max_age_days": 90,
+    "what": {
+      "answer": "turns a pasted link into a six-part first customer plan",
+      "metric": "plan parts filled out of six",
+      "target": 6
+    },
+    "who": {
+      "answer": "makers who built something and have no customers yet",
+      "metric": "visitors in the last 30 days",
+      "target": 100
+    },
+    "why": {
+      "answer": "they do not know who would buy it or where to look",
+      "metric": "pages viewed per visit",
+      "target": 5
+    },
+    "how": {
+      "answer": "one model call plus a Citable score, checked and saved for 30 days",
+      "metric": "tests passing in CI",
+      "target": 150
+    },
+    "where": {
+      "answer": "found at grow.flisk.si and through links from other Flisk sites",
+      "metric": "visitors not arriving direct in 30 days",
+      "target": 30
+    },
+    "when": {
+      "answer": "right after launching, before sending the first emails",
+      "metric": "visits per visitor",
+      "target": 3
+    }
   }
 }

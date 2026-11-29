@@ -1,0 +1,17 @@
+{
+  "value": 5,
+  "unit": "parts of 6 filled",
+  "parts": {
+    "Can AI search find it (Citable score and fixes)": true,
+    "Who would buy it (buyers, pitch, a step for today)": true,
+    "Where to find them (5 to 8 places with a link)": false,
+    "Emails to send (5 drafts)": true,
+    "Posts to write (X, Reddit and Hacker News)": true,
+    "Where to list it (the eight directories)": true
+  },
+  "sample": "https://ranker.flisk.si",
+  "planId": "ce9b599ee531",
+  "seconds": 0.3,
+  "measuredAt": "2026-11-29T20:36:56.131Z",
+  "run": "local"
+}

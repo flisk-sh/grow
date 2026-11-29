@@ -1,0 +1,8 @@
+{
+  "what": { "value": 5, "unit": "plan parts of 6", "measuredAt": "2026-11-29", "source": "bench/brief-what.json" },
+  "who": { "value": 53, "unit": "visitors", "measuredAt": "2026-11-29", "source": "docs/brief-sources.md" },
+  "why": { "value": 4, "unit": "pages per visit", "measuredAt": "2026-11-29", "source": "docs/brief-sources.md" },
+  "how": { "value": 169, "unit": "tests", "measuredAt": "2026-11-29", "source": "https://github.com/flisk-sh/grow/actions/runs/46287387242" },
+  "where": { "value": 15, "unit": "visitors not from Direct", "measuredAt": "2026-11-29", "source": "docs/brief-sources.md" },
+  "when": { "value": 2.55, "unit": "visits per visitor", "measuredAt": "2026-11-29", "source": "docs/brief-sources.md" }
+}
