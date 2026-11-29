@@ -16,6 +16,8 @@
     "north-star": "report",
     "sonar-patterns": "report"
   },
+  "status": "active",
+  "owner": "@odykyi",
   "next_cta": {
     "rendered": {
       "result": "bench/next-cta-rendered.json"
