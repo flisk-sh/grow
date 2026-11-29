@@ -1,7 +1,7 @@
 // One growth plan for one link: read the page, ask the free model who would buy and where they are, check whether AI
 // search can read the page (Citable), and add the places to list it. Nothing here sends a message for anyone.
 
-import { checkPlaceLinks, cleanPlaces, tieFinds } from './links.js';
+import { checkPlaceLinks, cleanPlaces, tieFinds, withLinks } from './links.js';
 
 export const RANKER = 'https://ranker.flisk.si';
 const NOT_REPO = /^(orgs|sponsors|topics|marketplace|settings|features|about|login|explore|search|collections|trending|apps)$/i;
@@ -528,9 +528,8 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   const plan = cleanPlan(raw, [url, site, ...links].filter(Boolean));
   if (!plan) return { error: 'model', message: 'the model did not give a usable plan' };
   // A made-up address that does not open loses its link; an email that pointed there gets another place.
-  const had = plan.places.map((p) => p.url);
   await checkPlaceLinks(plan.places, fetchImpl);
-  for (const e of plan.emails) if (e.place != null && had[e.place] && !plan.places[e.place].url) { delete e.place; if (/^Look for people like this in /.test(e.find)) e.find = ''; }
+  withLinks(plan);
   plan.emails = tieFinds(plan.emails, plan.places, plan.buyers);
   if (brief) signEmails(plan.emails, brief.name);
   // Hacker News has its own post draft; listing it again under Get listed sends the maker there twice.

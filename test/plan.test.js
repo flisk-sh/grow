@@ -178,4 +178,21 @@ describe('Instagram profiles', () => {
     expect(followersSystem('Instagram')).toContain('their Instagram account');
     expect(followersSystem('X')).toContain('their X (Twitter) account');
   });
+
+  test('a live-style plan has 5 to 8 places that all have a link, and no made-up group id', async () => {
+    const places = [
+      { name: 'r/webdev', why: 'Agency developers', url: 'https://www.reddit.com/r/webdev/' },
+      { name: 'Agency owners', why: 'Facebook group', url: 'https://www.facebook.com/groups/123456789/' },
+      { name: 'Web agency founders', why: 'Facebook group', url: 'https://www.facebook.com/groups/555222111/' },
+      { name: 'Smashing forum', why: 'Designers', url: 'https://www.smashingmagazine.com/' },
+      { name: 'A place with no address', why: 'x', url: '' },
+    ];
+    const model = fakeFetch({ model: { ...MODEL_PLAN, queries: ['agency client site setup'], places, emails: [{ to: 'Agency owner', find: 'Look in Agency owners', subject: 'Quick question', body: 'Hi,\nshort note about setup time for client sites.' }] } });
+    const out = await makePlan('https://a.com/', { fetch: fakeFetch(), model, citable: fakeFetch(), key: 'k' });
+    expect(out.plan.places.length).toBeGreaterThanOrEqual(5);
+    expect(out.plan.places.length).toBeLessThanOrEqual(8);
+    expect(out.plan.places.every((p) => /^https?:\/\//.test(p.url))).toBe(true);
+    expect(out.plan.places.some((p) => /facebook[.]com\/groups\/\d+/.test(p.url))).toBe(false);
+    for (const e of out.plan.emails) if (e.place != null) expect(out.plan.places[e.place]).toBeTruthy();
+  });
 });

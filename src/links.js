@@ -5,12 +5,24 @@
 const SUB = /^[A-Za-z0-9_]{2,21}$/;
 const REDDIT = /^((www|old|new|m)[.])?reddit[.]com$/i;
 
+// An address a small model makes up: ids like 123456789 or 000000, "example"/"your-name" placeholders, and numeric group ids
+// on sites that answer 200 behind a login wall for any id (so no check can tell a real group from a guess).
+const PLACEHOLDER = /(^|[/=_-])(0?1234567\d*|0123456789|9876543210|(\d)\3{5,}|example|your[-_]?(name|group|community|handle|channel)|xxx+)([/?#_.-]|$)/i;
+const UNVERIFIABLE = /^((www|m)[.])?(facebook[.]com|linkedin[.]com)$/i;
+export function fabricated(u) {
+  let x; try { x = new URL(String(u)); } catch { return false; }
+  const path = decodeURIComponent(x.pathname) + x.search;
+  if (PLACEHOLDER.test(path)) return true;
+  return UNVERIFIABLE.test(x.hostname) && /^[/]groups[/]\d+/.test(x.pathname);
+}
+
 // One link, made safe to open, or '' when it cannot be.
 export function cleanLink(v) {
   let u;
   try { u = new URL(String(v ?? '').trim()); } catch { return ''; }
   if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.') || /\s|%20|%2520/i.test(u.pathname + u.hostname)) return '';
   if (/(^|\/)https?:/i.test(u.pathname.slice(1))) return ''; // a second address glued into the path
+  if (fabricated(u.href)) return '';
   if (REDDIT.test(u.hostname)) {
     const seg = u.pathname.split('/').filter(Boolean);
     if (seg[0] !== 'r') return seg.length ? '' : 'https://www.reddit.com/';
@@ -70,6 +82,24 @@ export async function checkPlaceLinks(places, fetchImpl, ms = 4000) {
     }
   }));
   return places;
+}
+
+// A "where to find them" place is promised with a link, so one whose link was dropped leaves the plan, and a short list
+// is topped up with searches built from the plan's own queries (Reddit, Hacker News and Quora search pages always open).
+// Emails keep pointing at the place they named: their `place` index moves with it, or goes when the place did.
+export function withLinks(plan, min = 5, max = 8) {
+  const keep = [], at = new Map();
+  plan.places.forEach((p, i) => { if (p.url) { at.set(i, keep.length); keep.push(p); } });
+  for (const e of plan.emails || []) if (e.place != null) { if (at.has(e.place)) e.place = at.get(e.place); else { delete e.place; if (/^Look for people like this in /.test(e.find)) e.find = ''; } }
+  const have = new Set(keep.map((p) => p.url));
+  const searches = (plan.queries || []).flatMap((q) => [
+    { name: 'Reddit search: ' + q, why: 'People ask for this here. Read the rules of a subreddit before you post.', url: 'https://www.reddit.com/search/?q=' + encodeURIComponent(q) },
+    { name: 'Hacker News search: ' + q, why: 'See who already asks about this, and answer them first.', url: 'https://hn.algolia.com/?q=' + encodeURIComponent(q) },
+    { name: 'Quora search: ' + q, why: 'Questions from people who have this problem today.', url: 'https://www.quora.com/search?q=' + encodeURIComponent(q) },
+  ]);
+  for (const s of searches) { if (keep.length >= min) break; if (!have.has(s.url)) { have.add(s.url); keep.push(s); } }
+  plan.places = keep.slice(0, max);
+  return plan;
 }
 
 // Communities for makers who share what they built. A "find them" line that sends a DevOps-buyer email there is wrong.

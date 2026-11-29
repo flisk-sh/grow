@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { checkPlaceLinks, cleanLink, cleanPlaces, splitPlace, tieFinds } from '../src/links.js';
+import { checkPlaceLinks, cleanLink, cleanPlaces, fabricated, splitPlace, tieFinds, withLinks } from '../src/links.js';
 import { cleanPlan, isOwn, mainText, siteFacts } from '../src/plan.js';
 
 // A plan the live site made for https://flisk.sh on 2026-11-24, before this fix: glued subreddits, a bare
@@ -114,5 +114,38 @@ describe("the maker's own pages", () => {
       emails: [{ to: 'AI developer who uses Claude Code', find: 'the Claude Code community on Reddit', subject: 's', body: 'b' }] }, own);
     expect(plan.places.map((p) => p.url)).toEqual(['https://www.reddit.com/r/devops/']);
     expect(plan.emails[0].place).toBe(0);
+  });
+});
+
+describe('made-up places', () => {
+  test('placeholder ids and unverifiable group ids are not links', () => {
+    for (const u of ['https://www.facebook.com/groups/123456789/', 'https://www.facebook.com/groups/9876543210', 'https://facebook.com/groups/555222111', 'https://www.linkedin.com/groups/1234567/', 'https://forum.acme.com/c/000000', 'https://x.com/example', 'https://discord.gg/your-community', 'https://acme.com/t/xxxx/1'])
+      expect([u, fabricated(u), cleanLink(u)]).toEqual([u, true, '']);
+    for (const u of ['https://www.facebook.com/groups/devopsengineers/', 'https://news.ycombinator.com/', 'https://stackoverflow.com/questions/tagged/devops', 'https://www.reddit.com/r/devops/'])
+      expect([u, fabricated(u)]).toEqual([u, false]);
+  });
+
+  test('withLinks drops a place with no link, keeps emails pointing at the right one, and tops up from the plan\'s queries', () => {
+    const plan = {
+      queries: ['agency client setup', 'wordpress handoff'],
+      places: [{ name: 'a', why: 'w', url: 'https://a.example.org/' }, { name: 'b', why: 'w', url: '' }, { name: 'c', why: 'w', url: 'https://c.example.org/' }],
+      emails: [{ place: 2, find: 'c' }, { place: 1, find: 'Look for people like this in b: w' }, { place: 0, find: 'a' }],
+    };
+    withLinks(plan, 5, 8);
+    expect(plan.places.every((p) => /^https:\/\//.test(p.url))).toBe(true);
+    expect(plan.places.length).toBe(5);
+    expect(plan.places.slice(0, 2).map((p) => p.name)).toEqual(['a', 'c']);
+    expect(plan.places[4].url).toBe('https://www.quora.com/search?q=agency%20client%20setup');
+    expect(plan.places[2].url).toBe('https://www.reddit.com/search/?q=agency%20client%20setup');
+    expect(plan.places[3].url).toBe('https://hn.algolia.com/?q=agency%20client%20setup');
+    expect(plan.emails.map((e) => e.place)).toEqual([1, undefined, 0]);
+    expect(plan.emails[1].find).toBe('');
+  });
+
+  test('withLinks never exceeds eight places and leaves a full list alone', () => {
+    const places = Array.from({ length: 10 }, (_, i) => ({ name: 'p' + i, why: 'w', url: `https://p${i}.example.org/` }));
+    const plan = withLinks({ queries: ['q'], places, emails: [] });
+    expect(plan.places).toHaveLength(8);
+    expect(plan.places.some((p) => /search/.test(p.url))).toBe(false);
   });
 });
