@@ -82,8 +82,49 @@ const LV = {
   proTitle: 'Atver Flisk Chat, lai ar MI iegūtu dziļāku, pielāgotu plānu',
 };
 
-const DICTS = {en: EN, lv: LV};
+const HI = {
+  badge: 'मुफ़्त · साइन-इन नहीं · प्लान 30 दिन तक सहेजे जाते हैं',
+  h1: 'अपने पहले ग्राहक खोजें।',
+  lead: 'अपनी बनाई चीज़ का लिंक चिपकाएँ। जानें कि उसे कौन खरीदेगा, वे कहाँ हैं, कौन-से ईमेल और पोस्ट भेजने हैं, क्या AI सर्च आपका पेज पढ़ सकता है और उसे कहाँ लिस्ट करना है।',
+  linkLabel: 'आपकी साइट का लिंक',
+  paste: 'चिपकाएँ',
+  pasteHint: 'Ctrl+V या Cmd+V से चिपकाएँ',
+  recent: 'हाल के:',
+  aboutLabel: 'यह किस बारे में है (वैकल्पिक)',
+  aboutPlaceholder: 'वैकल्पिक: यह किसके लिए है, एक पंक्ति में',
+  make: 'मेरा प्लान बनाएँ',
+  making: 'आपका प्लान बन रहा है…',
+  example: 'उदाहरण प्लान देखें',
+  badLink: 'अपनी साइट का लिंक दर्ज करें, जैसे your-site.com',
+  wrong: 'कुछ गड़बड़ हो गई। बटन फिर से दबाएँ।',
+  makeStep1: 'आपका पेज पढ़ रहे हैं',
+  makeStep2: 'AI सर्च जाँच रहे हैं',
+  makeStep3: 'खोज रहे हैं कि कौन खरीदेगा',
+  makeStep4: 'ईमेल और पोस्ट लिख रहे हैं',
+  makeStep5: 'लिस्ट करने की जगहें खोज रहे हैं',
+  about20: 'लगभग 20 सेकंड।',
+  comingSoon: 'जल्द आ रहा है',
+  followers: 'प्रोफ़ाइल के लिए फ़ॉलोअर्स प्लान: चिपकाएँ',
+  followersOr: 'या',
+  followersEnd: 'प्रोफ़ाइल लिंक।',
+  navNew: 'नया प्लान',
+  navFooter: 'खाते की ज़रूरत नहीं। प्लान सहेजने के लिए ही साइन इन करें।',
+  navWorkspace: 'वर्कस्पेस',
+  navHome: 'होम',
+  navThisPlan: 'यह प्लान',
+  navCabinet: 'मेरा कैबिनेट',
+  navExample: 'उदाहरण प्लान',
+  cabinet: 'मेरा कैबिनेट',
+  plans: 'प्लान',
+  loading: 'प्लान लोड हो रहा है…',
+  loadFail: 'यह प्लान लोड नहीं हो सका।',
+  newPlan: 'नया प्लान बनाएँ',
+  pro: 'उन्नत AI प्लान पाएँ',
+  proTitle: 'AI के साथ गहरा, अनुकूलित प्लान पाने के लिए Flisk Chat खोलें',
+};
+
+const DICTS = {en: EN, lv: LV, hi: HI};
 export const LANG = DICTS[(window.__BOOT__ || {}).lang] ? window.__BOOT__.lang : 'en';
-// '' for English, '/lv' for Latvian: the prefix of every page address.
+// '' for English, '/lv' for Latvian, '/hi' for Hindi: the prefix of every page address.
 export const PREFIX = LANG === 'en' ? '' : '/' + LANG;
 export const t = (key) => DICTS[LANG][key] ?? EN[key] ?? key;

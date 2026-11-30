@@ -1,6 +1,6 @@
 // Languages of the page shell. English is the default at /, every other language lives under /<code>/.
 // The strings the Worker renders before the app loads are here; the app's own strings are in web/src/i18n.js.
-export const LANGS = ['en', 'lv'];
+export const LANGS = ['en', 'lv', 'hi'];
 export const SITE = 'https://grow.flisk.si';
 
 export const SHELL = {
@@ -27,6 +27,18 @@ export const SHELL = {
     planFor: (host) => `Grow plāns vietnei ${host}`,
     planDesc: 'Kas to pirks, kur viņi ir un ko viņiem nosūtīt.',
     barText: 'Atrodi savus pirmos klientus ar plānu, kas veidots no tavas saites.',
+  },
+  hi: {
+    title: 'Flisk Grow: अपने पहले ग्राहक खोजें',
+    desc: 'कौन खरीदेगा, वे कहाँ हैं और उन्हें क्या भेजना है। मुफ़्त, साइन-इन की ज़रूरत नहीं।',
+    heading: 'अपने पहले ग्राहक खोजें।',
+    placeholder: 'https://aapki-site.com',
+    ariaLink: 'आपकी साइट का लिंक',
+    paste: 'चिपकाएँ',
+    cabinet: 'मेरा कैबिनेट · Flisk Grow',
+    planFor: (host) => `${host} के लिए Grow प्लान`,
+    planDesc: 'कौन खरीदेगा, वे कहाँ हैं और उन्हें क्या भेजना है।',
+    barText: 'अपने लिंक से बने प्लान के साथ अपने पहले ग्राहक खोजें।',
   },
 };
 

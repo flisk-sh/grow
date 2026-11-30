@@ -32,6 +32,40 @@ describe('languages', () => {
     expect(h).toContain('"lang":"lv"');
   });
 
+  test('the Hindi home is its own canonical page with hreflang for every language', () => {
+    const h = nextPage({ index: true, lang: 'hi' });
+    expect(h).toContain('<html lang="hi">');
+    expect(h).toContain('<title>Flisk Grow: अपने पहले ग्राहक खोजें</title>');
+    expect(h).toContain('<meta name="description" content="कौन खरीदेगा');
+    expect(h).toContain('<link rel="canonical" href="https://grow.flisk.si/hi/">');
+    for (const [c, u] of [['en', '/'], ['lv', '/lv/'], ['hi', '/hi/'], ['x-default', '/']]) expect(h).toContain(`hreflang="${c}" href="https://grow.flisk.si${u}"`);
+    expect(h).toContain('<h1>अपने पहले ग्राहक खोजें।</h1>');
+    expect(h).toContain('"lang":"hi"');
+  });
+
+  test('/hi/ serves Hindi, /hi redirects to it, no redirect by browser language', async () => {
+    const s = setup();
+    const hi = await s.get('/hi/');
+    expect(hi.status).toBe(200);
+    expect(await hi.text()).toContain('<html lang="hi">');
+    const bare = await s.get('/hi');
+    expect(bare.status).toBe(301);
+    expect(bare.headers.get('location')).toBe('/hi/');
+    const en = await handle(new Request('https://grow.flisk.si/', { headers: { 'accept-language': 'hi-IN,hi;q=0.9' } }), { DB: fakeD1(), INFERENCE_KEY: 'k' }, { fetch: fakeFetch(), cache: fakeCache() });
+    expect(en.status).toBe(200);
+    expect(await en.text()).toContain('<html lang="en">');
+  });
+
+  test('the sitemap and robots cover /hi/', async () => {
+    const s = setup();
+    const x = await (await s.get('/sitemap.xml')).text();
+    expect(x).toContain('<loc>https://grow.flisk.si/hi/</loc>');
+    expect(x).toContain('hreflang="hi" href="https://grow.flisk.si/hi/"');
+    const r = await (await s.get('/robots.txt')).text();
+    expect(r).toContain('Allow: /hi/$');
+    expect(r).toContain('Disallow: /hi/p/');
+  });
+
   test('plan pages carry no hreflang and stay out of the index', () => {
     const h = nextPage({ planId: 'example', share: { host: 'x', summary: '' }, index: false, lang: 'lv' });
     expect(h).not.toContain('hreflang');

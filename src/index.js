@@ -26,7 +26,7 @@ const homeUrl = (l) => SITE + (l === 'en' ? '/' : `/${l}/`);
 const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
   + LANGS.map((l) => `<url><loc>${homeUrl(l)}</loc>${LANGS.map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${homeUrl(a)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/></url>`).join('')
   + '</urlset>';
-const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
+const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nAllow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/grow/security/advisories/new
 Expires: 2027-06-01T00:00:00Z
 Preferred-Languages: en
@@ -105,7 +105,7 @@ async function route(req, env, deps = {}) {
     if (asset) return asset;
     // A language lives under its own prefix (/lv/, /lv/example, /lv/p/<id>); English stays at the root.
     const { lang, path: lp } = splitLang(path);
-    if (lp === '/example') return nextHtml(nextPage({ planId: 'example', share: { host: lang === 'lv' ? 'piemērs' : 'an example', summary: EXAMPLE.product }, index: false, lang }));
+    if (lp === '/example') return nextHtml(nextPage({ planId: 'example', share: { host: lang === 'lv' ? 'piemērs' : lang === 'hi' ? 'उदाहरण' : 'an example', summary: EXAMPLE.product }, index: false, lang }));
     if (lp === '/') {
       // A link with ?url= only fills the box: a plan costs a model call, so a person presses the button.
       // A filled-in or tracked link is never indexed: the page says so in a meta tag and, for crawlers that read only headers, here.
