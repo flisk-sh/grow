@@ -40,6 +40,7 @@ describe('languages', () => {
     expect(h).toContain('<link rel="canonical" href="https://grow.flisk.si/hi/">');
     for (const [c, u] of [['en', '/'], ['lv', '/lv/'], ['hi', '/hi/'], ['x-default', '/']]) expect(h).toContain(`hreflang="${c}" href="https://grow.flisk.si${u}"`);
     expect(h).toContain('<h1>अपने पहले ग्राहक खोजें।</h1>');
+    expect(h).toContain('<meta property="og:locale" content="hi_IN">');
     expect(h).toContain('"lang":"hi"');
   });
 

@@ -5,6 +5,7 @@ import { SHELL, SITE, hreflangLinks, prefixOf } from './i18n.js';
 import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './next-app.generated.js';
 
 const YEAR = 'public, max-age=31536000, immutable';
+const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN' };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // What shows before the app loads on the home page: the heading and the link box, marked as the next action (the app replaces it).
@@ -31,7 +32,7 @@ export function nextPage({ planId = '', prefill = '', share = null, index = fals
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${OG_LOCALE[lang] ? `<meta property="og:locale" content="${OG_LOCALE[lang]}">` : ''}<meta name="twitter:card" content="summary">
 ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="canonical" href="${canonical}">${index && home ? hreflangLinks() : ''}
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="${NEXT_CSS_PATH}">
