@@ -14,7 +14,10 @@
     "status-declared": "report",
     "dependabot-config": "report",
     "north-star": "report",
-    "sonar-patterns": "report"
+    "sonar-patterns": "report",
+    "model-deprecation": "report",
+    "llm-surface": "report",
+    "grasp": "report"
   },
   "status": "active",
   "owner": "@odykyi",
