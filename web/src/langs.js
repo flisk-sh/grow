@@ -15,3 +15,15 @@ export function langRows(current, pagePath = '/') {
     href: (code === 'en' ? '' : '/' + code) + (pagePath === '/' ? '/' : pagePath),
   }));
 }
+
+// Close the picker when a click lands outside it. box is the <details> element.
+export function closeIfOutside(box, target) {
+  if (box.open && !box.contains(target)) box.open = false;
+  return box.open;
+}
+
+// Close the picker on Escape. Returns true when it closed, so the caller can move focus back to the summary.
+export function closeOnEscape(box, key) {
+  if (key === 'Escape' && box.open) { box.open = false; return true; }
+  return false;
+}

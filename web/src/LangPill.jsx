@@ -1,6 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {GlobeAltIcon, CheckIcon} from '@heroicons/react/24/outline';
-import {langRows} from './langs.js';
+import {closeIfOutside, closeOnEscape, langRows} from './langs.js';
 
 // The language picker in the header: a pill with a globe and the current short label. Opens a list of the site's languages.
 // A real <details>/<summary>: the keyboard works, Escape and a click outside close it. Links only, never a redirect by browser language.
@@ -9,9 +9,9 @@ export default function LangPill({current, pagePath}) {
   useEffect(() => {
     const box = ref.current;
     if (!box) return undefined;
-    const outside = (e) => { if (box.open && !box.contains(e.target)) box.open = false; };
+    const outside = (e) => closeIfOutside(box, e.target);
     const escape = (e) => {
-      if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); }
+      if (closeOnEscape(box, e.key)) box.querySelector('summary').focus();
     };
     document.addEventListener('click', outside);
     document.addEventListener('keydown', escape);
@@ -23,7 +23,7 @@ export default function LangPill({current, pagePath}) {
       <ul className="lang-menu">
         {langRows(current, pagePath).map((r) => (
           <li key={r.code}>
-            <a href={r.href} hreflang={r.code} lang={r.code} aria-current={r.current ? 'true' : undefined}>
+            <a href={r.href} hrefLang={r.code} lang={r.code} aria-current={r.current ? 'true' : undefined}>
               <span>{r.name}</span>{r.current && <CheckIcon className="lang-check" aria-hidden="true" />}
             </a>
           </li>
