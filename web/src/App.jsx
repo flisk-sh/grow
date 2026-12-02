@@ -23,7 +23,8 @@ import {Logo, Names} from './logos.jsx';
 import {GmailCard} from './cards/GmailCard.jsx';
 import {postCardFor} from './cards/PostCard.jsx';
 import Cabinet from './Cabinet.jsx';
-import {PREFIX, t} from './i18n.js';
+import {LANG, PREFIX, t} from './i18n.js';
+import LangPill from './LangPill.jsx';
 
 const GitHubIcon = () => <Logo name="GitHub" size={18} />;
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -462,9 +463,17 @@ export default function App() {
   }, [id, plan]);
   const onPlan = (newId, p) => { if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); setId(newId || 'guide'); setPlan(p); };
   const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} /></SideNavRenderContext></MobileNav>;
+  // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
+  const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
+  const topBar = (
+    <div className="top-bar">
+      <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>
+      <LangPill current={LANG} pagePath={pagePath} />
+    </div>
+  );
   return (
     <AppShell height="fill" mobileNav={{hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
-      topNav={<HStack gap={2} align="center" style={{padding: 'var(--spacing-2) var(--spacing-3)'}}><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></HStack>}
+      topNav={topBar}
       sideNav={<Nav go={go} plan={plan} id={id} me={me} />}>
       <div style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
