@@ -266,7 +266,9 @@ async function route(req, env, deps = {}) {
 
 // Every response, whatever route made it, leaves with the baseline security headers.
 export async function handle(req, env, deps = {}) {
-  return withSecurityHeaders(await route(req, env, deps));
+  const res = withSecurityHeaders(await route(req, env, deps));
+  if (req.method === 'HEAD') return new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers });
+  return res;
 }
 
 export default {
