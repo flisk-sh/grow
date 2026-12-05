@@ -440,7 +440,7 @@ function StarAsk() {
       </div>
       <p>If Grow is helping you, a GitHub star helps other makers find it.</p>
       <div className="star-row">
-        <a className="star-go" href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener" onClick={close}><StarIcon width={18} height={18} />Star on GitHub</a>
+        <a className="star-go" href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" onClick={close}><StarIcon width={18} height={18} />Star on GitHub</a>
         <button className="star-later" type="button" onClick={close}>Later</button>
       </div>
     </div>
@@ -484,7 +484,7 @@ export default function App() {
           : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={setPlan} />
           : <Home onPlan={onPlan} />}
       </div>
-      <a className="pro-fab" href="https://chat.flisk.si" target="_blank" rel="noopener" title={t('proTitle')}>
+      <a className="pro-fab" href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" title={t('proTitle')}>
         <Logo name="chat.flisk.si" url="https://chat.flisk.si" size={20} /><span>{t('pro')}</span>
       </a>
       <StarAsk />
