@@ -76,7 +76,7 @@ function Leads({id, d, reload, refresh}) {
     try { const j = await api('/api/sites/' + id + '/listen', {}); toast(j.next ? 'Looked recently. Next look in ' + j.next + ' min.' : j.added + ' new posts'); setFilter('new'); await reload(); refresh(); } catch (e) { toast(e.message); }
     setBusy(false);
   };
-  const saveKw = async () => { try { const j = await api('/api/sites/' + id + '/keywords', {keywords: kw}); setKw(j.keywords); toast('Saved'); listenNow(); } catch (e) { toast(e.message); } };
+  const saveKw = async () => { try { const j = await api('/api/sites/' + id + '/keywords', {keywords: kw}); setKw(j.keywords); toast('Saved'); void listenNow(); } catch (e) { toast(e.message); } };
   const mark = (l, status) => async () => { try { await api('/api/leads', {site: id, url: l.url, status}); await reload(); refresh(); } catch (e) { toast(e.message); } };
   const counts = {new: 0, replied: 0, skip: 0};
   d.leads.forEach((l) => { counts[l.status] = (counts[l.status] || 0) + 1; });
@@ -129,7 +129,7 @@ function ListingRow({id, p, cur}) {
         <a href={safeHref(cur.link) || safeHref(p.url)} target="_blank" rel="noopener noreferrer" title={p.why} style={{fontWeight: 600}}>{p.name}</a>
         {status === 'live' && <Badge label="Live" variant="green" />}
       </HStack>
-      <select className="cab-select" aria-label={'Status on ' + p.name} value={status} onChange={(e) => { setStatus(e.target.value); save(e.target.value, link); }}>
+      <select className="cab-select" aria-label={'Status on ' + p.name} value={status} onChange={(e) => { setStatus(e.target.value); void save(e.target.value, link); }}>
         <option value="todo">To do</option><option value="submitted">Submitted</option><option value="live">Live</option>
       </select>
       <div style={{flex: '2 1 220px', minWidth: 0}}>

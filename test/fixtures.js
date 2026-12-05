@@ -75,14 +75,14 @@ export async function classicMainScript() {
 const ORIGIN = 'https://grow.flisk.si';
 
 // A browser session: GET /me and keep the cookie it sets.
-export async function sessionCookie(env, deps = { cache: null }) {
-  const r = await handle(new Request(ORIGIN + '/me'), env, deps);
+export async function sessionCookie(env, deps) {
+  const r = await handle(new Request(ORIGIN + '/me'), env, deps ?? { cache: null });
   expect(r.status).toBe(200);
   return r.headers.get('set-cookie').split(';')[0];
 }
 
 // An API call as that visitor: a same-origin JSON POST when there is a body, else a GET.
-export const apiCall = (env, cookie, path, body, deps = { cache: null }) => handle(new Request(ORIGIN + path, body ? { method: 'POST', headers: { cookie, 'content-type': 'application/json', origin: ORIGIN }, body: JSON.stringify(body) } : { headers: { cookie } }), env, deps);
+export const apiCall = (env, cookie, path, body, deps) => handle(new Request(ORIGIN + path, body ? { method: 'POST', headers: { cookie, 'content-type': 'application/json', origin: ORIGIN }, body: JSON.stringify(body) } : { headers: { cookie } }), env, deps ?? { cache: null });
 
 // A model that answers "daily budget used".
 export const budgetOut = async () => new Response(JSON.stringify({ error: { message: 'Daily budget used' } }), { status: 429, headers: { 'content-type': 'application/json' } });

@@ -447,10 +447,12 @@ function StarAsk() {
   );
 }
 
+import { trimTrailingSlashes } from './trimSlashes.js';
+
 export default function App() {
   const bare = () => location.pathname.slice(PREFIX.length);
   const parse = () => { const m = bare().match(/^\/(?:p\/([0-9a-f]{12})|(example))$/); return m ? (m[1] || 'example') : ''; };
-  const isMe = () => location.pathname.replace(/\/+$/, '') === '/me';
+  const isMe = () => trimTrailingSlashes(location.pathname) === '/me';
   const [me, setMe] = useState(isMe);
   const [id, setId] = useState(parse);
   const [plan, setPlan] = useState(BOOT.plan || null);
