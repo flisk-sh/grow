@@ -18,15 +18,18 @@ const clean = (v) => String(v).replace(/[\r\n\t\u0000-\u001f\u007f]/g, ' ').slic
 const fail = (m) => { console.error('FAIL', clean(m)); process.exit(1); };
 if (!base) fail('unknown target, use https://grow.flisk.si, http://localhost:8787 or http://127.0.0.1:8787');
 
-const home = await fetch(base + '/');
+const home = await fetch(new URL('/', base));
 const homeHtml = await home.text();
 if (home.status !== 200) fail(`home page ${home.status}`);
 const bundle = /<script[^>]+src="(\/_app\/app\.[0-9a-f]+\.js)"/.exec(homeHtml)?.[1];
 if (!bundle) fail('home page does not load the app bundle');
-const asset = await fetch(base + bundle);
+// Rebuilt from a fixed alphabet like the plan id below, so no page text is ever copied into a request URL.
+const PATH_CHARS = '/_app.0123456789abcdefjs';
+const bundlePath = Array.from(bundle, (c) => PATH_CHARS.charAt(PATH_CHARS.indexOf(c))).join('');
+const asset = await fetch(new URL(bundlePath, base));
 if (!asset.ok) fail(`app bundle ${asset.status}`);
 
-const r = await fetch(base + '/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://citable.flisk.si/' }) });
+const r = await fetch(new URL('/api/plan', base), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://citable.flisk.si/' }) });
 const j = await r.json().catch(() => ({}));
 if (r.status !== 200 || !j.id) fail(`POST /api/plan ${r.status}`);
 // The id comes from the response: only the shape the Worker makes goes into a URL.
@@ -34,11 +37,11 @@ if (!/^[0-9a-f]{12}$/.test(String(j.id))) fail('plan id has an unexpected shape'
 // Rebuilt from a fixed alphabet, one literal character at a time, so no response text is ever copied into a URL.
 const HEX = '0123456789abcdef';
 const id = Array.from(String(j.id), (c) => HEX.charAt(HEX.indexOf(c))).join('');
-const saved = await fetch(`${base}/api/plan/${id}`);
+const saved = await fetch(new URL(`/api/plan/${id}`, base));
 if (!saved.ok) fail(`GET plan ${saved.status}`);
 const plan = (await saved.json()).plan || {};
 for (const k of ['product', 'buyers', 'places', 'emails', 'check']) if (!plan[k] || (Array.isArray(plan[k]) && !plan[k].length)) fail(`plan has no ${k}`);
-const page = await (await fetch(`${base}/p/${id}`)).text();
+const page = await (await fetch(new URL(`/p/${id}`, base))).text();
 if (!page.includes('window.__BOOT__=')) fail('plan page has no boot data');
 if (!page.includes(id)) fail('plan page does not name the plan');
 console.log('PASS', clean(`${base}/p/${id}`), clean(`${plan.emails.length} emails, ${plan.places.length} places`));
