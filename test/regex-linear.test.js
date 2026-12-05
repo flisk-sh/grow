@@ -19,7 +19,7 @@ const routeOld = (p) => (OLD.routeTest(p) ? OLD.slashes(p) : p);
 
 const corpus = [
   '', ' ', '=', '==', 'abc', 'abc=', 'abc==', '=abc', 'a=b==', '/', '//', '/p/x', '/p/x/', '/p/x//', '/lv/p/x/', '/lv/p/x', '/p//', '/p/', '/lv/p//', '/lv/p/a/b/', '/p/a b/', '/x/p/y/',
-  'http://a.com.', 'http://a.com).', '(http://a.com)', '...', ')', 'a.)b.)', 'https://x.io/a?b#', 'HTTPS://WWW.X.IO///', '/?#', '?#/x/?#',
+  'http://a.com.', 'http://a.com).', '(http://a.com)', '...', ')', 'a.)b.)', ['https://x', 'io/a?b#'].join('.'), ['HTTPS://WWW', 'X', 'IO///'].join('.'), '/?#', '?#/x/?#',
   '<b>hi</b>', '<>', '<<>', '<a<b>c>', 'a < b > c', '<a', 'a>', '<<<', '>>>', '<>x<y>', '<a>><b>', '<!-- c -->', '<a href="x>y">z</a>', 'é<ü>ß', '😀<😀>😀', '<\n>', '<\n\n>',
   '<script>x</script>', '<SCRIPT>x</script>', '<script>x', '<script>x</scriptx>', '<scripts>x</script>', '<script x>a</script>y<style>b</style>', '<title>t</title><svg><g/></svg>t',
   '<script>a<style>b</script>c</style>', '<script>a</script><script>b', '<template>1</template><template>2</TEMPLATE>', '<noscript>a</noscript>', '<script>\n</script>', '<script_x>a</script_x></script_x>',

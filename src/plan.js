@@ -153,8 +153,9 @@ export function profileLinks(html, site) {
   return cleanLinks(out).slice(0, 8);
 }
 
+const ENTITIES = { '&amp;': '&', '&#39;': "'", '&rsquo;': "'" };
 const plain = (h) => stripTags(stripBlocks(String(h), ' '), ' ')
-  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
+  .replace(/&#?\w+;/g, (e) => ENTITIES[e] ?? ' ').replace(/\s+/g, ' ').trim(); // one pass: "&amp;#39;" must stay "&#39;"
 // The page's own words without its menus: a site's nav can fill the first 3000 characters (flisk.sh's does), and then
 // the model never sees what the product does and writes generic copy.
 export function mainText(html) {
