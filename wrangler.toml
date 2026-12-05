@@ -1,6 +1,6 @@
 # grow.flisk.si on Cloudflare: paste a link, get a plan to find the first customers. Plans in D1, the model through
 # inference.flisk.si (service binding), the AI search check through Citable (service binding).
-# Deploy by hand from this folder: bunx wrangler@4 deploy. Secret: INFERENCE_KEY (a key from inference.flisk.si).
+# Deploy by hand from this folder: bunx wrangler@4.171.0 deploy. Secret: INFERENCE_KEY (a key from inference.flisk.si).
 name = "flisk-grow"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

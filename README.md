@@ -39,17 +39,17 @@ bun scripts/dev.mjs   # http://localhost:8819 with a stand-in model, no key need
 A Cloudflare Worker (`flisk-grow`) with D1 (`flisk-grow`) and service bindings to `flisk-inference` and `citable`.
 
 ```bash
-bunx wrangler@4 d1 create flisk-grow          # once; put the id in wrangler.toml
-bunx wrangler@4 d1 execute flisk-grow --remote --file schema.sql
-bunx wrangler@4 secret put INFERENCE_KEY      # a key from inference.flisk.si
-bunx wrangler@4 deploy
+bunx wrangler@4.171.0 d1 create flisk-grow          # once; put the id in wrangler.toml
+bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql
+bunx wrangler@4.171.0 secret put INFERENCE_KEY      # a key from inference.flisk.si
+bunx wrangler@4.171.0 deploy
 ```
 
 MIT license.
 
 ## Git hooks
 
-`bun install` (or `bun run prepare`) turns on the hooks in `.githooks/`: pre-commit checks syntax and runs `bun test`, commit-msg needs a sign-off, and pre-push builds the Worker with `wrangler deploy --dry-run`.
+`bun install` (or `bun run prepare`) turns on the hooks in `.githooks/`: pre-commit checks syntax and runs `bun test`, commit-msg needs a sign-off, and pre-push builds the Worker with `wrangler deploy --dry-run` (wrangler pinned to 4.171.0).
 
 ## Cabinet (/me)
 
@@ -63,7 +63,7 @@ MIT license.
   `GITHUB_CLIENT_SECRET` are set; OAuth app callback `https://grow.flisk.si/auth/callback`) keeps it across browsers.
 
 Secrets: `SESSION_SECRET` (long random), optional `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`.
-Schema: `bunx wrangler@4 d1 execute flisk-grow --remote --file schema.sql`.
+Schema: `bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql`.
 
 ## The Astryx look (`/next`)
 
