@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
+import vm from 'node:vm';
 import { fakeD1 } from './fake-d1.js';
+import { classicMainScript } from './fixtures.js';
 
 const post = (env, body) => handle(new Request('https://grow.flisk.si/api/clicks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
 const get = (env, q) => handle(new Request('https://grow.flisk.si/api/clicks?' + q), env).then((r) => r.json());
@@ -31,8 +33,8 @@ describe('click map', () => {
 
   test('the page sends clicks only without Do Not Track, and shows a do-this-first strip and folded lists', async () => {
     const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-    const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
-    expect(() => new Function(main)).not.toThrow();
+    const main = await classicMainScript();
+    expect(() => new vm.Script(main)).not.toThrow();
     expect(main).toContain("if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;");
     expect(main).toContain("navigator.sendBeacon('/api/clicks'");
     expect(main).toContain("fs(3, 'Email your first buyer'");

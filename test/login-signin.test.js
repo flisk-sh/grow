@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
+import { apiCall, sessionCookie } from './fixtures.js';
 import { makeKeys, signToken } from './login-signer.js';
 
 const O = 'https://grow.flisk.si';
@@ -30,16 +31,15 @@ describe('sign-in through login.flisk.si', () => {
 
   test('a good token signs the person in and moves browser sites into the account', async () => {
     const { env, keys } = await setup();
-    const me = await handle(new Request(`${O}/me`), env, deps);
-    const browser = me.headers.get('set-cookie').split(';')[0];
-    await handle(new Request(`${O}/api/sites`, { method: 'POST', headers: { cookie: browser, 'content-type': 'application/json', origin: O }, body: JSON.stringify({ url: 'https://mine.example/' }) }), env, deps);
+    const browser = await sessionCookie(env, deps);
+    await apiCall(env, browser, '/api/sites', { url: 'https://mine.example/' }, deps);
     const st = await start(env);
     const token = await signToken(keys.signingKey, { login: 'octo', id: 42, aud: O });
     const r = await done(env, `${browser}; ${st.cookie}`, st.s, token);
     expect(r.status).toBe(302);
     expect(r.headers.get('location')).toBe('/me');
     const signed = r.headers.getSetCookie().find((x) => x.startsWith('grow_s=')).split(';')[0];
-    const api = await (await handle(new Request(`${O}/api/me`, { headers: { cookie: signed } }), env, deps)).json();
+    const api = await (await apiCall(env, signed, '/api/me', undefined, deps)).json();
     expect(api.user.login).toBe('octo');
     expect(api.sites.map((x) => x.url)).toEqual(['https://mine.example/']);
   });
@@ -79,8 +79,8 @@ describe('the standard sign-in button', () => {
   test('/api/me says sign-in is ready with the Flisk login key, and not without it', async () => {
     const { env } = await setup();
     const meSignIn = async (e) => {
-      const cookie = (await handle(new Request(`${O}/me`), e, deps)).headers.get('set-cookie').split(';')[0];
-      return (await (await handle(new Request(`${O}/api/me`, { headers: { cookie } }), e, deps)).json()).signIn;
+      const cookie = await sessionCookie(e, deps);
+      return (await (await apiCall(e, cookie, '/api/me', undefined, deps)).json()).signIn;
     };
     expect(await meSignIn(env)).toBe(true);
     expect(await meSignIn({ DB: fakeD1(), SESSION_SECRET: 'x' })).toBe(false);

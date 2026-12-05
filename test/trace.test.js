@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { problemOf, sendTrace, traced } from '../src/trace.js';
+import { fakeTraces } from './fixtures.js';
 
 test('a normal request writes nothing; refused, failed and slow ones are one row', () => {
   expect(problemOf('https://x/a/b', 200, 100)).toBeNull();
@@ -11,7 +12,7 @@ test('a normal request writes nothing; refused, failed and slow ones are one row
 
 test('traced keeps the answer, sends one row for a problem, and rethrows', async () => {
   const sent = [];
-  const env = { TRACE_KEY: 'k', TRACES: { fetch: async (u, init) => { sent.push(JSON.parse(init.body)); return new Response('{}'); } } };
+  const env = { TRACE_KEY: 'k', TRACES: fakeTraces(sent) };
   const ok = traced(async () => new Response('fine'));
   expect(await (await ok(new Request('https://x/a'), env)).text()).toBe('fine');
   expect(sent).toEqual([]);

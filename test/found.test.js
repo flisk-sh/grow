@@ -42,6 +42,6 @@ test('directory probes ignore other domains that contain the site name', async (
 });
 
 test('a Show HN with the same word but another site is not yours', async () => {
-  const f = async (u) => new Response(String(u).includes('hn.algolia') ? JSON.stringify({ hits: [{ objectID: '1', title: 'Show HN: Pages', url: 'https://other.example/' }] }) : '', { status: String(u).includes('hn.algolia') ? 200 : 404 });
+  const f = async (u) => new Response(new URL(String(u)).hostname === 'hn.algolia.com' ? JSON.stringify({ hits: [{ objectID: '1', title: 'Show HN: Pages', url: 'https://other.example/' }] }) : '', { status: new URL(String(u)).hostname === 'hn.algolia.com' ? 200 : 404 });
   expect(await findListings('https://pages.flisk.si', { fetch: f })).toEqual([]);
 });

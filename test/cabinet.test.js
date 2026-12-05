@@ -2,25 +2,24 @@ import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { listen, mentions, parseKeywords } from '../src/listen.js';
 import { fakeD1 } from './fake-d1.js';
+import { apiCall, hostOf, sessionCookie } from './fixtures.js';
 
 const now = Date.now();
 const hn = { hits: [{ objectID: '1', title: 'Need a readme checker', author: 'ann', created_at_i: Math.floor(now / 1000) - 3600 }, { objectID: '2', title: 'old', author: 'bob', created_at_i: 1 }] };
 const bsky = { posts: [{ uri: 'at://did:x/app.bsky.feed.post/abc', author: { handle: 'cat.bsky.social', displayName: 'Cat' }, record: { text: 'any good readme checker?', createdAt: new Date(now - 7200e3).toISOString() } }] };
 const gh = { items: [{ html_url: 'https://github.com/o/r/issues/3', title: 'README checker lint', body: 'want <b>checks</b>', user: { login: 'dan', html_url: 'https://github.com/dan' }, created_at: new Date(now - 60e3).toISOString() }] };
 const fakeFetch = async (u) => {
-  const s = String(u);
-  const body = s.includes('algolia') ? hn : s.includes('bsky') ? bsky : s.includes('api.github.com/search') ? gh : null;
+  const { hostname, pathname } = new URL(String(u));
+  const body = hostname === 'hn.algolia.com' ? hn : hostname === 'api.bsky.app' ? bsky : hostname === 'api.github.com' && pathname.startsWith('/search') ? gh : null;
   return body ? new Response(JSON.stringify(body)) : new Response('no', { status: 500 });
 };
 const env = () => ({ DB: fakeD1(), SESSION_SECRET: 'test-secret' });
 const O = 'https://grow.flisk.si';
+const byText = (a, b) => a.localeCompare(b);
 
-async function session(e) {
-  const r = await handle(new Request(`${O}/me`), e, { fetch: fakeFetch, cache: null });
-  expect(r.status).toBe(200);
-  return r.headers.get('set-cookie').split(';')[0];
-}
-const call = (e, cookie, path, body) => handle(new Request(O + path, body ? { method: 'POST', headers: { cookie, 'content-type': 'application/json', origin: O }, body: JSON.stringify(body) } : { headers: { cookie } }), e, { fetch: fakeFetch, cache: null });
+const deps = { fetch: fakeFetch, cache: null };
+const session = (e) => sessionCookie(e, deps);
+const call = (e, cookie, path, body) => apiCall(e, cookie, path, body, deps);
 
 describe('listen', () => {
   test('merges sources, drops old posts, newest first, strips HTML', async () => {
@@ -30,11 +29,11 @@ describe('listen', () => {
     expect(out[2].url).toBe('https://bsky.app/profile/cat.bsky.social/post/abc');
   });
   test('drops near misses, bots and your own repos', async () => {
-    const f = async (u) => new Response(JSON.stringify(String(u).includes('api.github.com') ? { items: [
+    const f = async (u) => new Response(JSON.stringify(hostOf(u) === 'api.github.com' ? { items: [
       { html_url: 'https://github.com/flisk-sh/x/issues/1', title: 'flisk ci', body: '', user: { login: 'me' }, created_at: new Date(now).toISOString() },
       { html_url: 'https://github.com/o/r/issues/2', title: 'flisk run', body: '', user: { login: 'github-actions[bot]' }, created_at: new Date(now).toISOString() },
       { html_url: 'https://github.com/o/r/issues/3', title: 'flisk crashes', body: '', user: { login: 'zed' }, created_at: new Date(now).toISOString() },
-    ] } : String(u).includes('algolia') ? { hits: [{ objectID: '9', title: 'OLED flicker', author: 'x', created_at_i: Math.floor(now / 1000) }] } : {}));
+    ] } : hostOf(u) === 'hn.algolia.com' ? { hits: [{ objectID: '9', title: 'OLED flicker', author: 'x', created_at_i: Math.floor(now / 1000) }] } : {}));
     const out = await listen(['flisk'], { fetch: f, now, exclude: { owners: ['flisk'] } });
     expect(out.map((l) => l.url)).toEqual(['https://github.com/o/r/issues/3']);
   });
@@ -49,7 +48,7 @@ describe('listen', () => {
   });
   test('the same promo text from several accounts counts once', async () => {
     const post = (h) => ({ uri: `at://x/app.bsky.feed.post/${h}`, author: { handle: h }, record: { text: 'free page hosting, use coupon code BLUESKY26', createdAt: new Date(now).toISOString() } });
-    const f = async (u) => new Response(JSON.stringify(String(u).includes('bsky') ? { posts: [post('a'), post('b')] } : {}));
+    const f = async (u) => new Response(JSON.stringify(hostOf(u) === 'api.bsky.app' ? { posts: [post('a'), post('b')] } : {}));
     expect((await listen(['free page hosting'], { fetch: f, now })).length).toBe(1);
   });
   test('keeps the newest copy of a lead across sources', async () => {
@@ -104,7 +103,7 @@ describe('cabinet', () => {
     await ins('https://b/2', 'Looking for free page hosting for my demo', 'new');
     await ins('https://b/3', 'Unrelated but I already replied', 'replied');
     const d = await (await call(e, c, `/api/sites/${id}/leads`)).json();
-    expect(d.leads.map((l) => l.url).sort()).toEqual(['https://b/2', 'https://b/3']);
+    expect(d.leads.map((l) => l.url).sort(byText)).toEqual(['https://b/2', 'https://b/3']);
     expect((await e.DB.prepare('SELECT COUNT(*) AS n FROM leads WHERE site_id = ?').bind(id).first()).n).toBe(2);
   });
   test('another visitor cannot read or change my site', async () => {
@@ -134,7 +133,7 @@ describe('cabinet', () => {
     await call(e, c, '/api/sites', { url: 'https://mine.example/' });
     const start = await handle(new Request(`${O}/auth/start`), e, {});
     const state = new URL(start.headers.get('location')).searchParams.get('state');
-    const ghFetch = async (u) => String(u).includes('access_token') ? new Response('{"access_token":"t"}') : new Response('{"id":42,"login":"octo"}');
+    const ghFetch = async (u) => hostOf(u) === 'github.com' ? new Response('{"access_token":"t"}') : new Response('{"id":42,"login":"octo"}');
     const cb = await handle(new Request(`${O}/auth/callback?code=x&state=${state}`, { headers: { cookie: `${c}; grow_state=${state}` } }), e, { fetch: ghFetch, cache: null });
     expect(cb.status).toBe(302);
     const signed = cb.headers.getSetCookie().find((x) => x.startsWith('grow_s=')).split(';')[0];

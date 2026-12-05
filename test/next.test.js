@@ -3,13 +3,9 @@ import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
 import { NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS_PATH } from '../src/next-app.generated.js';
 import { fakeD1 } from './fake-d1.js';
-import { fakeCache, fakeFetch } from './fixtures.js';
+import { makeApp } from './fixtures.js';
 
-const setup = () => {
-  const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
-  const deps = { fetch: fakeFetch(), cache: fakeCache() };
-  return { get: (p) => handle(new Request('https://grow.flisk.si' + p), env, deps), post: (url) => handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '127.0.0.1' }, body: JSON.stringify({ url }) }), env, deps) };
-};
+const setup = makeApp;
 
 describe('the Astryx pages', () => {
   test('clean home pages revalidate, while prefilled links stay uncached', async () => {

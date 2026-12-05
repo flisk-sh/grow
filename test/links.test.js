@@ -43,7 +43,7 @@ describe('place links', () => {
   test('a page that is gone loses its link; a site that refuses servers keeps it', async () => {
     const places = [{ name: 'a', url: 'https://gone.example/' }, { name: 'b', url: 'https://refuses.example/' }, { name: 'c', url: 'https://nohost.example/' }, { name: 'd', url: 'https://www.reddit.com/r/devops/' }];
     const calls = [];
-    const f = async (u) => { calls.push(u); if (u.includes('nohost')) throw new TypeError('fetch failed'); return new Response('', { status: u.includes('gone') ? 404 : 403 }); };
+    const f = async (u) => { calls.push(u); const host = new URL(u).hostname; if (host === 'nohost.example') throw new TypeError('fetch failed'); return new Response('', { status: host === 'gone.example' ? 404 : 403 }); };
     await checkPlaceLinks(places, f);
     expect(places.map((p) => p.url)).toEqual(['', 'https://refuses.example/', '', 'https://www.reddit.com/r/devops/']);
     expect(calls).not.toContain('https://www.reddit.com/r/devops/'); // Reddit blocks servers; a clean subreddit link is kept

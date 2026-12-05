@@ -1,15 +1,12 @@
 import { describe, expect, test } from 'bun:test';
+import vm from 'node:vm';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { MODEL_PLAN, emailDrafts, fakeCache, fakeFetch, planRequest } from './fixtures.js';
+import { MODEL_PLAN, VISITOR, VISITOR_2, VISITOR_3, VISITOR_4, VISITOR_5, VISITOR_6, budgetOut, classicMainScript, emailDrafts, fakeCache, fakeFetch, fakeTraces, hostOf, makeApp, planRequest } from './fixtures.js';
 
 const setup = (vars = {}) => {
-  const f = fakeFetch();
-  const env = { DB: fakeD1(), INFERENCE_KEY: 'k', ...vars };
-  const deps = { fetch: f, cache: fakeCache() };
-  const post = (url, ip = '127.0.0.1') => handle(planRequest(url, ip), env, deps);
-  const get = (p) => handle(new Request('https://grow.flisk.si' + p), env, deps);
-  return { f, env, post, get, modelCalls: () => f.calls.filter((c) => c.url.includes('inference')).length };
+  const app = makeApp(vars);
+  return { ...app, modelCalls: () => app.f.calls.filter((c) => hostOf(c.url) === 'inference.flisk.si').length };
 };
 
 describe('routes', () => {
@@ -81,12 +78,12 @@ describe('routes', () => {
   test('extra links make a new plan instead of the one made today, and feed Ranker', async () => {
     const s = setup();
     const a = await (await s.post('https://a.com/')).json();
-    const r = await handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '127.0.0.1' }, body: JSON.stringify({ url: 'https://a.com/', links: ['https://github.com/acme/tool', 'not a link'] }) }), s.env, { fetch: s.f, cache: fakeCache() });
+    const r = await s.post('https://a.com/', VISITOR, { links: ['https://github.com/acme/tool', 'not a link'] });
     const b = await r.json();
     expect(b.reused).toBeUndefined();
     expect(b.id).not.toBe(a.id);
     expect(b.plan.links).toEqual(['https://github.com/acme/tool']);
-    expect(s.f.calls.some((c) => c.url.includes('ranker') && String(c.init.body).includes('github.com/acme/tool'))).toBe(true);
+    expect(s.f.calls.some((c) => hostOf(c.url) === 'ranker.flisk.si' && String(c.init.body).includes('github.com/acme/tool'))).toBe(true);
   });
 
   test('a plan page is one journey board: five steps as tabs, ticks kept per plan', async () => {
@@ -118,11 +115,11 @@ describe('routes', () => {
     const f = fakeFetch({ model: { ...MODEL_PLAN, emails: five } });
     const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
     const post = (ip) => handle(planRequest('https://a.com/', ip), env, { fetch: f, cache: fakeCache() });
-    const a = await (await post('127.0.0.1')).json();
-    const b = await (await post('2.2.2.2')).json();
+    const a = await (await post(VISITOR)).json();
+    const b = await (await post(VISITOR_2)).json();
     expect(b.id).toBe(a.id);
     expect(b.reused).toBe(true);
-    expect(f.calls.filter((c) => c.url.includes('inference')).length).toBe(3); // three parts asked together, no retry for five emails
+    expect(f.calls.filter((c) => hostOf(c.url) === 'inference.flisk.si').length).toBe(3); // three parts asked together, no retry for five emails
   });
 
   test('a visitor gets PLANS_PER_VISITOR plans a day', async () => {
@@ -131,13 +128,13 @@ describe('routes', () => {
     expect((await s.post('https://b.com/')).status).toBe(200);
     const r = await s.post('https://c.com/');
     expect(r.status).toBe(429);
-    expect((await s.post('https://d.com/', '9.9.9.9')).status).toBe(200);
+    expect((await s.post('https://d.com/', VISITOR_3)).status).toBe(200);
   });
 
   test('all visitors together get PLANS_PER_DAY plans', async () => {
     const s = setup({ PLANS_PER_DAY: '1' });
-    expect((await s.post('https://a.com/', '1.0.0.1')).status).toBe(200);
-    const r = await s.post('https://b.com/', '1.0.0.2');
+    expect((await s.post('https://a.com/', VISITOR_4)).status).toBe(200);
+    const r = await s.post('https://b.com/', VISITOR_5);
     expect(r.status).toBe(429);
     expect((await r.json()).error).toContain('free plans');
   });
@@ -151,8 +148,8 @@ describe('routes', () => {
     const inf = fakeFetch(), cit = fakeFetch();
     const s = setup({ INFERENCE: { fetch: inf }, CITABLE: { fetch: cit } });
     expect((await s.post('https://a.com/')).status).toBe(200);
-    expect(inf.calls.some((c) => c.url.includes('inference'))).toBe(true);
-    expect(cit.calls.some((c) => c.url.includes('citable'))).toBe(true);
+    expect(inf.calls.some((c) => hostOf(c.url) === 'inference.flisk.si')).toBe(true);
+    expect(cit.calls.some((c) => hostOf(c.url) === 'citable.flisk.si')).toBe(true);
     expect(s.modelCalls()).toBe(0);
   });
 });
@@ -172,7 +169,7 @@ describe('slow model', () => {
     const again = await (await s.post('https://a.com/')).json();
     expect(again.reused).toBeUndefined();
     expect(again.id).not.toBe(j.id);
-    const x = await (await s.post('https://x.com/brookservers', '3.3.3.3')).json();
+    const x = await (await s.post('https://x.com/brookservers', VISITOR_6)).json();
     expect(x).toMatchObject({ generic: true, slow: true });
     expect(x.id).toMatch(/^[0-9a-f]{12}$/);
   });
@@ -196,9 +193,8 @@ test('home page names the networks: X, Bluesky and Instagram now, the rest soon'
 });
 
 describe('model out of budget', () => {
-  const out = async () => new Response(JSON.stringify({ error: { message: 'Daily budget used' } }), { status: 429, headers: { 'content-type': 'application/json' } });
   test('an X profile still gets a general followers playbook, saved with a link', async () => {
-    const s = setup({ INFERENCE: { fetch: out } });
+    const s = setup({ INFERENCE: { fetch: budgetOut } });
     const r = await s.post('https://x.com/brookservers');
     expect(r.status).toBe(200);
     const j = await r.json();
@@ -208,7 +204,7 @@ describe('model out of budget', () => {
     expect(j.id).toMatch(/^[0-9a-f]{12}$/);
   });
   test('any other link gets the real checks and a general guide, saved with a link', async () => {
-    const s = setup({ INFERENCE: { fetch: out } });
+    const s = setup({ INFERENCE: { fetch: budgetOut } });
     const r = await s.post('https://example.com/');
     expect(r.status).toBe(200);
     const j = await r.json();
@@ -223,8 +219,7 @@ describe('model out of budget', () => {
 describe('traces', () => {
   test('a budget-out plan sends one capped trace and no prompt or link', async () => {
     const sent = [];
-    const out = async () => new Response(JSON.stringify({ error: { message: 'Daily budget used' } }), { status: 429, headers: { 'content-type': 'application/json' } });
-    const s = setup({ INFERENCE: { fetch: out }, TRACE_KEY: 'k', TRACES: { fetch: async (u, init) => { sent.push(JSON.parse(init.body)); return new Response('{}'); } } });
+    const s = setup({ INFERENCE: { fetch: budgetOut }, TRACE_KEY: 'k', TRACES: fakeTraces(sent) });
     await s.post('https://x.com/brookservers');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ route: '/api/plan', kind: 'capped', actual: 'playbook' });
@@ -234,12 +229,9 @@ describe('traces', () => {
 
 describe('motion layer', () => {
   test('the page script parses, calls cool() after draw, and respects reduced motion', async () => {
-    const { handle } = await import('../src/index.js');
     const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-    const main = scripts.find((s) => s.includes('function draw('));
-    expect(main).toBeDefined();
-    expect(() => new Function(main)).not.toThrow();
+    const main = await classicMainScript();
+    expect(() => new vm.Script(main)).not.toThrow();
     expect(main).toContain("classList.add('has-plan'); cool();");
     expect(main).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches");
     expect(html).toContain('.cool-tick');
@@ -249,10 +241,9 @@ describe('motion layer', () => {
 
 describe('click targets', () => {
   test('rows, score and title are big enough to hit, and touch screens get 40px targets', async () => {
-    const { handle } = await import('../src/index.js');
     const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-    const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
-    expect(() => new Function(main)).not.toThrow();
+    const main = await classicMainScript();
+    expect(() => new vm.Script(main)).not.toThrow();
     expect(main).toContain("const ck = el('label', 'ck'); ck.append(c);");
     expect(main).toContain("const sc = el('a', 'big'); sc.href = plan.check.report;");
     expect(main).toContain("const a = el('a', 'hl', planName(plan.url)); a.href = plan.url;");

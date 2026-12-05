@@ -2,14 +2,9 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { fakeCache, fakeFetch } from './fixtures.js';
+import { fakeCache, makeApp } from './fixtures.js';
 
-const setup = () => {
-  const f = fakeFetch();
-  const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
-  const deps = { fetch: f, cache: fakeCache() };
-  return { f, get: (p) => handle(new Request('https://grow.flisk.si' + p), env, deps) };
-};
+const setup = makeApp;
 
 describe('playtest regressions', () => {
   test('a plan link with a trailing slash is the same page', async () => {

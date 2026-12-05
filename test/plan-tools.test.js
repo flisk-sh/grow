@@ -1,9 +1,10 @@
 // The plan tools: questions before the plan, feedback per item, rewriting one item, the example plan, and export.
 import { describe, expect, test } from 'bun:test';
+import vm from 'node:vm';
 import { handle } from '../src/index.js';
 import { briefLine, cleanBrief, signEmails } from '../src/plan.js';
 import { fakeD1 } from './fake-d1.js';
-import { fakeCache, fakeFetch } from './fixtures.js';
+import { VISITOR_3, classicMainScript, fakeFetch, hostOf, makeApp, planRequest } from './fixtures.js';
 
 const req = (path, body, ip = '127.0.0.1') => new Request('https://grow.flisk.si' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify(body) } : {});
 
@@ -24,13 +25,13 @@ describe('questions before the plan', () => {
   });
 
   test('a plan with a brief is made fresh, tells the model, keeps the brief and signs the emails', async () => {
-    const f = fakeFetch(); const env = { DB: fakeD1(), INFERENCE_KEY: 'k' }; const deps = { fetch: f, cache: fakeCache() };
-    const first = await (await handle(req('/api/plan', { url: 'https://a.com/' }), env, deps)).json();
-    const r = await (await handle(req('/api/plan', { url: 'https://a.com/', brief: { who: 'dentists', name: 'Sam' } }), env, deps)).json();
+    const { f, env, deps } = makeApp();
+    const first = await (await handle(planRequest('https://a.com/'), env, deps)).json();
+    const r = await (await handle(planRequest('https://a.com/', undefined, { brief: { who: 'dentists', name: 'Sam' } }), env, deps)).json();
     expect(r.reused).toBeUndefined(); expect(r.id).not.toBe(first.id);
     expect(r.plan.brief).toEqual({ who: 'dentists', name: 'Sam' });
     expect(r.plan.emails[0].body).toContain('Sam'); expect(r.plan.emails[0].body).not.toContain('[your name]');
-    const sent = f.calls.filter((c) => c.url.includes('inference')).map((c) => JSON.parse(c.init.body).messages[1].content);
+    const sent = f.calls.filter((c) => hostOf(c.url) === 'inference.flisk.si').map((c) => JSON.parse(c.init.body).messages[1].content);
     expect(sent.some((m) => m.includes('it is for dentists'))).toBe(true);
   });
 });
@@ -56,8 +57,8 @@ describe('feedback per item', () => {
 
 describe('rewrite one item', () => {
   const setup = async (answer) => {
-    const f = fakeFetch(); const env = { DB: fakeD1(), INFERENCE_KEY: 'k' }; const deps = { fetch: f, cache: fakeCache() };
-    const made = await (await handle(req('/api/plan', { url: 'https://a.com/', brief: { name: 'Sam' } }), env, deps)).json();
+    const { env, deps } = makeApp();
+    const made = await (await handle(planRequest('https://a.com/', undefined, { brief: { name: 'Sam' } }), env, deps)).json();
     const asked = [];
     env.INFERENCE = { fetch: async (u, init) => { asked.push(JSON.parse(init.body)); return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] }); } };
     return { env, deps, made, asked, rw: (b, ip) => handle(req('/api/rewrite', b, ip), env, deps) };
@@ -78,7 +79,10 @@ describe('rewrite one item', () => {
   test('a post keeps its place; a bad answer is a 502 and the plan stays', async () => {
     const s = await setup({ item: { where: 'Reddit', title: 'r/saas Try this', body: 'see https://x.com' } });
     const i = s.made.plan.posts.findIndex((p) => p.where === 'X');
-    if (i >= 0) { const j = await (await s.rw({ id: s.made.id, kind: 'post', index: i })).json(); expect(j.item.where).toBe('X'); expect(j.item.body).not.toContain('https://'); }
+    expect(i).toBeGreaterThanOrEqual(0);
+    const j = await (await s.rw({ id: s.made.id, kind: 'post', index: i })).json();
+    expect(j.item.where).toBe('X');
+    expect(j.item.body).not.toContain('https://');
     const bad = await setup({ nothing: true });
     expect((await bad.rw({ id: bad.made.id, kind: 'place', index: 0 })).status).toBe(502);
   });
@@ -108,8 +112,8 @@ describe('rewrite one item', () => {
     expect((await s.rw({ id: 'aaaaaaaaaaaa', kind: 'place', index: 0 })).status).toBe(404);
     expect((await s.rw({ id: s.made.id, kind: 'place', index: 9 })).status).toBe(502);
     s.env.REWRITES_PER_VISITOR = '1';
-    expect((await s.rw({ id: s.made.id, kind: 'place', index: 0 }, '9.9.9.9')).status).toBe(200);
-    expect((await s.rw({ id: s.made.id, kind: 'place', index: 0 }, '9.9.9.9')).status).toBe(429);
+    expect((await s.rw({ id: s.made.id, kind: 'place', index: 0 }, VISITOR_3)).status).toBe(200);
+    expect((await s.rw({ id: s.made.id, kind: 'place', index: 0 }, VISITOR_3)).status).toBe(429);
   });
 });
 
@@ -127,16 +131,15 @@ describe('example plan and export', () => {
 
   test('the page has the questions, the example link, feedback, rewrite, calendar and Markdown export', async () => {
     const html = await (await handle(req('/classic'), {})).text();
+    const main = await classicMainScript();
     for (const id of ['q-who', 'q-price', 'q-name']) expect(html).toContain('id="' + id + '"');
     expect(html).toContain('href="/example"');
-    const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
-    expect(() => new Function(main)).not.toThrow();
+    expect(() => new vm.Script(main)).not.toThrow();
     for (const s of ["fetch('/api/feedback'", "fetch('/api/rewrite'", 'BEGIN:VCALENDAR', "'- [ ] '", "'Did it work?'", "el('button', 'chip')"]) expect(main).toContain(s);
   });
 
   test('planIcs and planMd make a valid calendar and a to-do list', async () => {
-    const html = await (await handle(req('/classic'), {})).text();
-    const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
+    const main = await classicMainScript();
     const pick = (name) => { const i = main.indexOf('function ' + name + '('); let d = 0, j = main.indexOf('{', i); for (; j < main.length; j++) { if (main[j] === '{') d++; else if (main[j] === '}' && --d === 0) break; } return main.slice(i, j + 1); };
     const { EXAMPLE } = await import('../src/example.js');
     const fn = new Function('location', 'planName', 'clip', [pick('planLink'), pick('planMd'), pick('planIcs')].join('\n') + '; return { planMd, planIcs };');

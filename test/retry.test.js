@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { makePlan } from '../src/plan.js';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { MODEL_PLAN, emailDrafts, fakeCache, fakeFetch, planRequest } from './fixtures.js';
+import { MODEL_PLAN, VISITOR_2, emailDrafts, fakeCache, fakeFetch, hostOf, planRequest } from './fixtures.js';
 
 const emails = emailDrafts;
 
@@ -11,7 +11,7 @@ const model = (first, more) => {
   const base = fakeFetch();
   const state = { n: 0 };
   const fn = async (u, init) => {
-    if (!String(u).includes('inference')) return base(u, init);
+    if (hostOf(u) !== 'inference.flisk.si') return base(u, init);
     state.n++;
     const content = state.n <= 3 ? { ...MODEL_PLAN, emails: emails(first) } : { emails: emails(more) };
     return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
@@ -59,7 +59,7 @@ describe('pressing the button again after a weaker plan', () => {
     expect(b.reused).toBeUndefined();
     expect(b.id).not.toBe(a.id);
     expect(b.plan.thinEmails).toBeUndefined();
-    const c = await (await post(env, { fetch: model(5, 5), cache: fakeCache() }, '2.2.2.2')).json();
+    const c = await (await post(env, { fetch: model(5, 5), cache: fakeCache() }, VISITOR_2)).json();
     expect(c).toMatchObject({ id: b.id, reused: true });
   });
 

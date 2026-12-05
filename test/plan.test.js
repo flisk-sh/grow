@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cleanFollowers, cleanLinks, cleanPlan, httpUrl, linkKind, makePlan, parseJson, profileLinks, profileOf, readPage, soonNetwork, followersSystem } from '../src/plan.js';
-import { MODEL_PLAN, emailDrafts, fakeFetch } from './fixtures.js';
+import { MODEL_PLAN, emailDrafts, fakeFetch, hostOf } from './fixtures.js';
 
 describe('plan', () => {
   test('httpUrl keeps only http(s) links with a dot in the host', () => {
@@ -98,7 +98,7 @@ describe('plan', () => {
     let inferred = 0;
     const base = fakeFetch();
     const model = async (u, init) => {
-      if (!String(u).includes('inference')) return base(u, init);
+      if (hostOf(u) !== 'inference.flisk.si') return base(u, init);
       inferred++;
       const content = inferred === 4 ? { emails: five } : MODEL_PLAN;
       return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
@@ -217,6 +217,10 @@ describe('Instagram profiles', () => {
     expect(out.plan.places.length).toBeLessThanOrEqual(8);
     expect(out.plan.places.every((p) => /^https?:\/\//.test(p.url))).toBe(true);
     expect(out.plan.places.some((p) => /facebook[.]com\/groups\/\d+/.test(p.url))).toBe(false);
-    for (const e of out.plan.emails) if (e.place != null) expect(out.plan.places[e.place]).toBeTruthy();
+    expect(out.plan.emails.length).toBeGreaterThan(0);
+    for (const e of out.plan.emails) {
+      expect(Number.isInteger(e.place)).toBe(true);
+      expect(out.plan.places[e.place]).toBeTruthy();
+    }
   });
 });

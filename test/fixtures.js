@@ -1,3 +1,18 @@
+import { expect } from 'bun:test';
+import { handle } from '../src/index.js';
+import { fakeD1 } from './fake-d1.js';
+
+// Visitor addresses for tests, all loopback so no real address appears in the suite.
+export const VISITOR = '127.0.0.1';
+export const VISITOR_2 = '127.0.0.2';
+export const VISITOR_3 = '127.0.0.3';
+export const VISITOR_4 = '127.0.0.4';
+export const VISITOR_5 = '127.0.0.5';
+export const VISITOR_6 = '127.0.0.6';
+
+// The host of a URL or Request URL, so fakes route by host and not by substring.
+export const hostOf = (u) => new URL(String(u)).hostname;
+
 export const MODEL_PLAN = {
   product: 'A tool that does a thing.',
   buyers: 'Small agencies that build sites for clients. They lose hours on setup.',
@@ -13,9 +28,10 @@ export function fakeFetch({ model = MODEL_PLAN, modelStatus = 200, modelError } 
   const calls = [];
   const fn = async (u, init = {}) => {
     const url = String(u);
+    const host = hostOf(url);
     calls.push({ url, init });
-    if (url.startsWith('https://citable.flisk.si/')) return Response.json({ score: 62, grade: 'C', checks: [{ status: 'fail', title: 'No llms.txt', summary: 'Add one.' }, { status: 'pass', title: 'ok' }] });
-    if (url.startsWith('https://inference.flisk.si/')) {
+    if (host === 'citable.flisk.si') return Response.json({ score: 62, grade: 'C', checks: [{ status: 'fail', title: 'No llms.txt', summary: 'Add one.' }, { status: 'pass', title: 'ok' }] });
+    if (host === 'inference.flisk.si') {
       if (modelStatus !== 200) return Response.json({ error: { message: modelError || 'boom' } }, { status: modelStatus });
       return Response.json({ choices: [{ message: { content: '```json\n' + JSON.stringify(model) + '\n```' } }] });
     }
@@ -34,5 +50,41 @@ export function fakeCache() {
 // n email drafts with distinct subjects, as the model would give them.
 export const emailDrafts = (n) => Array.from({ length: n }, (_, i) => ({ to: 'Role ' + i, subject: 'Subject ' + i, body: 'Hi,\nnote ' + i + '.\n[your name]' }));
 
-// A POST /api/plan request for a link, from one visitor address.
-export const planRequest = (url, ip = '127.0.0.1') => new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ url }) });
+// A POST /api/plan request for a link, from one visitor address, with any extra body fields (links, brief).
+export const planRequest = (url, ip = VISITOR, extra = {}) => new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ url, ...extra }) });
+
+// The app wired to a fake database, fake fetch and cache: env, deps, the fetch fake `f`, and get/post helpers.
+export function makeApp(vars = {}) {
+  const f = fakeFetch();
+  const env = { DB: fakeD1(), INFERENCE_KEY: 'k', ...vars };
+  const deps = { fetch: f, cache: fakeCache() };
+  const get = (p) => handle(new Request('https://grow.flisk.si' + p), env, deps);
+  const post = (url, ip = VISITOR, extra = {}) => handle(planRequest(url, ip, extra), env, deps);
+  return { env, deps, f, get, post };
+}
+
+// The page script of /classic (the one that defines draw()), as text.
+export async function classicMainScript() {
+  const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
+  const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
+  expect(main).toBeDefined();
+  return main;
+}
+
+const ORIGIN = 'https://grow.flisk.si';
+
+// A browser session: GET /me and keep the cookie it sets.
+export async function sessionCookie(env, deps = { cache: null }) {
+  const r = await handle(new Request(ORIGIN + '/me'), env, deps);
+  expect(r.status).toBe(200);
+  return r.headers.get('set-cookie').split(';')[0];
+}
+
+// An API call as that visitor: a same-origin JSON POST when there is a body, else a GET.
+export const apiCall = (env, cookie, path, body, deps = { cache: null }) => handle(new Request(ORIGIN + path, body ? { method: 'POST', headers: { cookie, 'content-type': 'application/json', origin: ORIGIN }, body: JSON.stringify(body) } : { headers: { cookie } }), env, deps);
+
+// A model that answers "daily budget used".
+export const budgetOut = async () => new Response(JSON.stringify({ error: { message: 'Daily budget used' } }), { status: 429, headers: { 'content-type': 'application/json' } });
+
+// A TRACES binding that pushes every row it is sent onto `sent`.
+export const fakeTraces = (sent) => ({ fetch: async (u, init) => { sent.push(JSON.parse(init.body)); return new Response('{}'); } });

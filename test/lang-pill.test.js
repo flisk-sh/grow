@@ -132,11 +132,12 @@ describe('header language picker: CSS', () => {
     expect(decl('.lang-pill>summary')).toMatch(/white-space:nowrap/);
   });
 
-  // Widths reasoned by hand (px): bar padding is 12 on each side, the burger toggle about 40, the gap 8, and the pill at most 80 (globe, a two-letter label, padding and border).
-  // The title is the only shrinking item, so the pill fits at every width if the fixed items fit.
-  test.each([420, 720, 1100, 1568])('at %i px the fixed header items fit, so the title shrinks instead', (width) => {
-    const bar = 12 * 2, toggle = 40, gap = 8, pill = 80;
-    expect(toggle + gap + pill).toBeLessThan(width - bar);
+  // The title is the only item allowed to shrink, so at any width the pill (flex:none) keeps its size and the title gives way.
+  test('only the title shrinks: it may collapse and clip, the pill may not', () => {
+    expect(decl('.top-bar-start')).toMatch(/flex:1 1 auto/);
+    expect(decl('.top-bar-start>*')).toMatch(/overflow:hidden/);
+    expect(decl('.top-bar-start>*')).toMatch(/white-space:nowrap/);
+    expect(decl('.lang-pill')).not.toMatch(/flex:[^;]*shrink|flex:1/);
   });
 
   test('the dropdown uses the Astryx popover token, not the undefined --color-background', () => {
