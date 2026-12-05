@@ -1,4 +1,5 @@
 // grow.flisk.si: paste a link, get a plan to find the first customers. No sign-in. Plans are kept 30 days at /p/<id>.
+import { trimEndChars } from './textutil.js';
 import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, makePlan, profileOf, rankerFor, rewriteItem, soonNetwork, workersAi } from './plan.js';
 import { feedback } from './feedback.js';
 import { EXAMPLE } from './example.js';
@@ -72,7 +73,8 @@ function modelFor(env, fetchImpl) {
 async function route(req, env, deps = {}) {
   const url = new URL(req.url);
   // /p/<id>/ is the same plan as /p/<id>.
-  const path = /^\/(lv\/)?p\/[^/]+\/+$/.test(url.pathname) ? url.pathname.replace(/\/+$/, '') : url.pathname;
+  const bare = trimEndChars(url.pathname, '/');
+  const path = bare !== url.pathname && /^\/(lv\/)?p\/[^/]+$/.test(bare) ? bare : url.pathname;
   const fetchImpl = deps.fetch || fetch;
   const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
 

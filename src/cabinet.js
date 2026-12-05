@@ -1,6 +1,7 @@
 // The cabinet at /me: your sites, the people talking about the problem each one solves (social listening), and where
 // you listed it. A visitor gets a cabinet in this browser at once (signed cookie); GitHub sign-in keeps it across
 // browsers and moves the browser's sites into the account. Nothing is posted or sent for anyone.
+import { trimEndChars } from './textutil.js';
 import { httpUrl, LISTINGS, profileOf } from './plan.js';
 import { listen, mentions, notOwn, parseKeywords, redditSearch } from './listen.js';
 import { CSS } from './page.js';
@@ -18,7 +19,7 @@ const LOGIN_OF = 'SELECT login FROM users WHERE id = ?';
 const STATUSES = ['new', 'replied', 'skip'];
 const LIST_STATUSES = ['todo', 'submitted', 'live'];
 const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64 = (buf) => trimEndChars(btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_'), '=');
 
 async function sign(secret, value) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);

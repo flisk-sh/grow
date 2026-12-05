@@ -1,6 +1,7 @@
 // One growth plan for one link: read the page, ask the free model who would buy and where they are, check whether AI
 // search can read the page (Citable), and add the places to list it. Nothing here sends a message for anyone.
 
+import { removeUrls, stripBlocks, stripTags, trimEndChars } from './textutil.js';
 import { checkPlaceLinks, cleanPlaces, tieFinds, withLinks } from './links.js';
 
 export const RANKER = 'https://ranker.flisk.si';
@@ -118,7 +119,7 @@ export const LINK_KINDS = [['GitHub', /(^|[.])github[.]com$/], ['X', /(^|[.])(x|
 export function linkKind(u) {
   try { const h = new URL(u).hostname.toLowerCase(); return (LINK_KINDS.find(([, re]) => re.test(h)) || ['Other'])[0]; } catch { return ''; }
 }
-const linkKey = (u) => String(u).replace(/^https?:[/][/](www[.])?/i, '').replace(/[/?#]+$/, '').toLowerCase();
+const linkKey = (u) => trimEndChars(String(u).replace(/^https?:[/][/](www[.])?/i, ''), '/?#').toLowerCase();
 // Up to 12 distinct http(s) links, without the main one.
 // Tracking and badge parameters (utm_source, ref, embed ...) say nothing about the page; drop them.
 const TRACK = /^(utm_\w+|ref|ref_src|ref_url|embed|fbclid|gclid|igshid|si|s|mc_cid|mc_eid)$/i;
@@ -152,7 +153,7 @@ export function profileLinks(html, site) {
   return cleanLinks(out).slice(0, 8);
 }
 
-const plain = (h) => String(h).replace(/<(script|style|noscript|svg|title|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
+const plain = (h) => stripTags(stripBlocks(String(h), ' '), ' ')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
 // The page's own words without its menus: a site's nav can fill the first 3000 characters (flisk.sh's does), and then
 // the model never sees what the product does and writes generic copy.
@@ -390,7 +391,7 @@ export function parseJson(s) {
 // The model names a subreddit it made up ("r/WeAreTheMusicMakers: ...") or pastes a link; the page picks the place
 // (checked subreddits in PROMO) and adds the product's own link, so both come out of the draft.
 export const unsub = (t) => String(t).replace(/^\s*[/]?r[/]\w+\s*[:\-|]\s*/i, '').trim();
-export const unlink = (t) => String(t).replace(/\s*https?:[/][/]\S+/g, '').trim();
+export const unlink = (t) => removeUrls(String(t)).trim();
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www[.]/, '').toLowerCase(); } catch { return ''; } };
 // A link that is the maker's own: the same page as one of theirs, or anything on the product's own site.
 export function isOwn(u, own) {

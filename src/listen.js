@@ -1,9 +1,10 @@
+import { stripTags } from './textutil.js';
 // Social listening: find posts from the last weeks where people talk about the problem a site solves.
 // Free public search only: Hacker News (Algolia), Bluesky (public AppView) and GitHub issues. Reddit blocks
 // servers, so the cabinet gives a Reddit search link instead. Nothing is posted for anyone.
 
 const UA = 'FliskGrow/1.0 (+https://grow.flisk.si)';
-const clip = (v, n) => String(v ?? '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, n);
+const clip = (v, n) => stripTags(String(v ?? ''), ' ').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, n);
 
 // Up to 4 short phrases from a comma or line separated string.
 export function parseKeywords(s) {

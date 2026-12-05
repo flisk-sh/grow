@@ -1,3 +1,4 @@
+import { trimEndChars } from './textutil.js';
 // Links the model writes for "Where to find them" are checked here before a page shows them. The model glues two
 // subreddits into one address ("reddit.com/r/docker%20and%20r/k8s"), stops a Reddit link at "/comments/" with no post,
 // and writes spaces into paths. Each place keeps one link that opens, or none.
@@ -66,7 +67,7 @@ export function splitPlace(p) {
   const name = String(p.name || ''), raw = String(p.url || '');
   let decoded = raw; try { decoded = decodeURIComponent(raw); } catch { /* keep raw */ }
   // Every address in the url field, and every subreddit named in the url or the name.
-  const urls = [...decoded.matchAll(/https?:\/\/[^\s,;]+/g)].map((m) => m[0].replace(/[.)]+$/, ''));
+  const urls = [...decoded.matchAll(/https?:\/\/[^\s,;]+/g)].map((m) => trimEndChars(m[0], '.)'));
   const subs = [...new Set([...subreddits(decoded.replace(/https?:\/\/(www[.])?reddit[.]com/gi, '')), ...subreddits(name)])];
   const glued = urls.length > 1 || subs.length > 1 || /\s|%20/.test(raw.trim());
   if (!glued) return [{ ...p, url: cleanLink(raw) || (subs.length === 1 ? subUrl(subs[0]) : '') }];
