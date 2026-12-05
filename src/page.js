@@ -969,6 +969,8 @@ function askStar() {
   const row = el('div', 'row'); row.append(star, later);
   box.append(el('h4', '', 'Plan ready!'), el('p', '', 'If Grow helped you, a GitHub star helps other makers find it.'), row, x);
   document.body.append(box); requestAnimationFrame(() => box.classList.add('on'));
+  // Escape dismisses the card from anywhere on the page, as the Later button does.
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape' && box.classList.contains('on')) { close(); document.removeEventListener('keydown', onKey); } });
 }
 
 let coolToastT;

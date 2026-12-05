@@ -41,4 +41,12 @@ describe('click map', () => {
     expect(main).toContain("m.textContent = 'Show all ' + rows.length;");
     expect(html).toContain('.rw[hidden]{display:none}');
   });
+
+  test('the classic star card closes on Escape as well as its Later button', async () => {
+    const main = await classicMainScript();
+    const start = main.indexOf('function askStar()');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const body = main.slice(start, main.indexOf('\n}\n', start));
+    expect(body).toMatch(/e\.key === 'Escape' && box\.classList\.contains\('on'\)\) \{ close\(\);/);
+  });
 });
