@@ -24,6 +24,14 @@ describe('workersAi', () => {
     expect(JSON.parse((await r.json()).choices[0].message.content)).toEqual({ product: 'x' });
   });
 
+  test('the model id comes from one configured value, the default is FAST_MODEL', async () => {
+    const runs = [];
+    const ai = { run: async (model) => { runs.push(model); return { response: '{}' }; } };
+    await call(workersAi(ai, null));
+    await call(workersAi(ai, null, '@cf/example/configured-model'));
+    expect(runs).toEqual([FAST_MODEL, '@cf/example/configured-model']);
+  });
+
   test('a string answer is passed through as it is', async () => {
     const r = await call(workersAi({ run: async () => ({ response: '{"a":1}' }) }, null));
     expect((await r.json()).choices[0].message.content).toBe('{"a":1}');

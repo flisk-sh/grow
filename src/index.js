@@ -67,7 +67,7 @@ async function visitorCount(ip, add, cache) {
 // The model: Workers AI when bound (fast), else inference.flisk.si through its service binding.
 function modelFor(env, fetchImpl) {
   const inference = env.INFERENCE_KEY ? (env.INFERENCE ? (u, init) => env.INFERENCE.fetch(u, init) : fetchImpl) : null;
-  return env.AI ? workersAi(env.AI, inference) : inference;
+  return env.AI ? workersAi(env.AI, inference, env.WORKERS_AI_MODEL || undefined) : inference;
 }
 
 async function route(req, env, deps = {}) {
