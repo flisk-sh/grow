@@ -9,6 +9,26 @@ const setup = (vars = {}) => {
   return { ...app, modelCalls: () => app.f.calls.filter((c) => hostOf(c.url) === 'inference.flisk.si').length };
 };
 
+const classicHtml = async () => (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
+const newPlan = async (s, url = 'https://a.com/') => (await s.post(url)).json();
+const classicPlanHtml = async (s) => {
+  const j = await newPlan(s);
+  return { j, html: await (await s.get('/classic/p/' + j.id)).text() };
+};
+const expectParsedMainScript = async () => {
+  const main = await classicMainScript();
+  expect(() => new vm.Script(main)).not.toThrow();
+  return main;
+};
+const budgetOutPlan = async (url) => {
+  const r = await setup({ INFERENCE: { fetch: budgetOut } }).post(url);
+  expect(r.status).toBe(200);
+  const j = await r.json();
+  expect(j.generic).toBe(true);
+  expect(j.id).toMatch(/^[0-9a-f]{12}$/);
+  return j;
+};
+
 describe('routes', () => {
   test('the sitemap lists the home page and robots points to it', async () => {
     const r = await setup().get('/sitemap.xml');
@@ -64,8 +84,7 @@ describe('routes', () => {
 
   test('a shared plan link names the site in its preview', async () => {
     const s = setup();
-    const j = await (await s.post('https://a.com/')).json();
-    const html = await (await s.get('/classic/p/' + j.id)).text();
+    const { j, html } = await classicPlanHtml(s);
     expect(html).toContain('<meta property="og:title" content="Grow plan for a.com">');
     expect(html).toContain('og:url" content="https://grow.flisk.si/p/' + j.id + '"');
     expect(html).toContain('Share this plan');
@@ -77,7 +96,7 @@ describe('routes', () => {
 
   test('extra links make a new plan instead of the one made today, and feed Ranker', async () => {
     const s = setup();
-    const a = await (await s.post('https://a.com/')).json();
+    const a = await newPlan(s);
     const r = await s.post('https://a.com/', VISITOR, { links: ['https://github.com/acme/tool', 'not a link'] });
     const b = await r.json();
     expect(b.reused).toBeUndefined();
@@ -87,9 +106,7 @@ describe('routes', () => {
   });
 
   test('a plan page is one journey board: five steps as tabs, ticks kept per plan', async () => {
-    const s = setup();
-    const j = await (await s.post('https://a.com/')).json();
-    const html = await (await s.get('/classic/p/' + j.id)).text();
+    const { html } = await classicPlanHtml(setup());
     for (const step of ['Get ready', 'Find buyers', 'Reach out', 'Post', 'Get listed']) expect(html).toContain(step);
     expect(html).toContain('jtabs');
     expect(html).toContain("'grow-done:'");
@@ -99,7 +116,7 @@ describe('routes', () => {
 
   test('home and plan pages load Flisk Analytics and the CSP allows it', async () => {
     const s = setup();
-    const j = await (await s.post('https://a.com/')).json();
+    const j = await newPlan(s);
     for (const p of ['/', '/p/' + j.id]) {
       const r = await s.get(p);
       const html = await r.text();
@@ -166,7 +183,7 @@ describe('slow model', () => {
     expect(j.id).toMatch(/^[0-9a-f]{12}$/);
     const shared = await s.get('/classic/p/' + j.id);
     expect(shared.status).toBe(200);
-    const again = await (await s.post('https://a.com/')).json();
+    const again = await newPlan(s);
     expect(again.reused).toBeUndefined();
     expect(again.id).not.toBe(j.id);
     const x = await (await s.post('https://x.com/brookservers', VISITOR_6)).json();
@@ -183,8 +200,7 @@ describe('slow model', () => {
 });
 
 test('home page names the networks: X, Bluesky and Instagram now, the rest soon', async () => {
-  const { handle } = await import('../src/index.js');
-  const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
+  const html = await classicHtml();
   expect(html).toContain('/logo/x.com');
   expect(html).toContain('class="socials nologo"');
   expect(html).toContain('Instagram</span>');
@@ -194,22 +210,12 @@ test('home page names the networks: X, Bluesky and Instagram now, the rest soon'
 
 describe('model out of budget', () => {
   test('an X profile still gets a general followers playbook, saved with a link', async () => {
-    const s = setup({ INFERENCE: { fetch: budgetOut } });
-    const r = await s.post('https://x.com/brookservers');
-    expect(r.status).toBe(200);
-    const j = await r.json();
-    expect(j.generic).toBe(true);
+    const j = await budgetOutPlan('https://x.com/brookservers');
     expect(j.plan.kind).toBe('followers');
     expect(j.plan.handle).toBe('brookservers');
-    expect(j.id).toMatch(/^[0-9a-f]{12}$/);
   });
   test('any other link gets the real checks and a general guide, saved with a link', async () => {
-    const s = setup({ INFERENCE: { fetch: budgetOut } });
-    const r = await s.post('https://example.com/');
-    expect(r.status).toBe(200);
-    const j = await r.json();
-    expect(j.generic).toBe(true);
-    expect(j.id).toMatch(/^[0-9a-f]{12}$/);
+    const j = await budgetOutPlan('https://example.com/');
     expect(j.plan.places.length).toBeGreaterThan(2);
     expect(j.plan.emails.length).toBeGreaterThan(0);
     expect(j.plan.listings.length).toBeGreaterThan(5);
@@ -229,9 +235,8 @@ describe('traces', () => {
 
 describe('motion layer', () => {
   test('the page script parses, calls cool() after draw, and respects reduced motion', async () => {
-    const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-    const main = await classicMainScript();
-    expect(() => new vm.Script(main)).not.toThrow();
+    const html = await classicHtml();
+    const main = await expectParsedMainScript();
     expect(main).toContain("classList.add('has-plan'); cool();");
     expect(main).toContain("matchMedia('(prefers-reduced-motion: reduce)').matches");
     expect(html).toContain('.cool-tick');
@@ -241,9 +246,8 @@ describe('motion layer', () => {
 
 describe('click targets', () => {
   test('rows, score and title are big enough to hit, and touch screens get 40px targets', async () => {
-    const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-    const main = await classicMainScript();
-    expect(() => new vm.Script(main)).not.toThrow();
+    const html = await classicHtml();
+    const main = await expectParsedMainScript();
     expect(main).toContain("const ck = el('label', 'ck'); ck.append(c);");
     expect(main).toContain("const sc = el('a', 'big'); sc.href = plan.check.report;");
     expect(main).toContain("const a = el('a', 'hl', planName(plan.url)); a.href = plan.url;");
@@ -262,7 +266,6 @@ describe('model through inference', () => {
   });
 
   test('the INFERENCE service binding is used when bound, not the network', async () => {
-    const { MODEL_PLAN } = await import('./fixtures.js');
     const urls = [];
     const INFERENCE = { fetch: async (u) => { urls.push(String(u)); return Response.json({ choices: [{ message: { content: JSON.stringify(MODEL_PLAN) } }] }); } };
     const s = setup({ INFERENCE });
@@ -275,7 +278,6 @@ describe('model through inference', () => {
 
 describe('profile links on networks not built yet', () => {
   test('a LinkedIn profile answers coming soon, not a site plan', async () => {
-    const { handle } = await import('../src/index.js');
     const r = await handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://www.linkedin.com/in/someone' }) }), {});
     expect(r.status).toBe(422);
     const j = await r.json();
