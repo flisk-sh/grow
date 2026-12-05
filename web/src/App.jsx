@@ -26,7 +26,7 @@ import Cabinet from './Cabinet.jsx';
 import {LANG, PREFIX, t} from './i18n.js';
 import LangPill from './LangPill.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
-import {safeHref, withScheme} from './safe.js';
+import {safeHref, withScheme, cleanPath} from './safe.js';
 
 const GitHubIcon = () => <Logo name="GitHub" size={18} />;
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -461,7 +461,7 @@ export default function App() {
   useEffect(() => {
     if (!id || plan || me) return;
     let live = true;
-    fetch('/api/plan/' + id).then((r) => r.json()).then((j) => { if (!live) return; if (j.error) setError(j.error); else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
+    fetch(cleanPath('/api/plan/' + id)).then((r) => r.json()).then((j) => { if (!live) return; if (j.error) setError(j.error); else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
     return () => { live = false; };
   }, [id, plan]);
   const onPlan = (newId, p) => { if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); setId(newId || 'guide'); setPlan(p); };

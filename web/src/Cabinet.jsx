@@ -14,7 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {Logo} from './logos.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
-import {safeHref, withScheme} from './safe.js';
+import {safeHref, withScheme, cleanPath} from './safe.js';
 
 // The cabinet at /me in the Astryx look: your sites, the people talking about the problem each one solves, where you listed it.
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -34,7 +34,7 @@ function toast(t) {
   document.body.append(n); setTimeout(() => n.remove(), 1700);
 }
 async function api(path, body) {
-  const r = await fetch(path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const r = await fetch(cleanPath(path), body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Something went wrong.');
   return j;

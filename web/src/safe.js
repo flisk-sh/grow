@@ -11,3 +11,9 @@ export function withScheme(t) {
   if (/^https?:\/\//i.test(v)) return v;
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? '' : 'https://' + v;
 }
+// A request path assembled from ids: rebuilt one character at a time from a fixed alphabet, so nothing else can reach fetch().
+const PATH_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-_';
+export function cleanPath(p) {
+  // Doubled slashes are collapsed too: '//host/x' would otherwise be read as another site.
+  return Array.from(String(p ?? ''), (c) => PATH_CHARS.charAt(PATH_CHARS.indexOf(c))).join('').replace(/\/{2,}/g, '/');
+}
