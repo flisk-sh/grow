@@ -31,7 +31,9 @@ const j = await r.json().catch(() => ({}));
 if (r.status !== 200 || !j.id) fail(`POST /api/plan ${r.status}`);
 // The id comes from the response: only the shape the Worker makes goes into a URL.
 if (!/^[0-9a-f]{12}$/.test(String(j.id))) fail('plan id has an unexpected shape');
-const id = encodeURIComponent(String(j.id));
+// Rebuilt from a fixed alphabet, one literal character at a time, so no response text is ever copied into a URL.
+const HEX = '0123456789abcdef';
+const id = Array.from(String(j.id), (c) => HEX.charAt(HEX.indexOf(c))).join('');
 const saved = await fetch(`${base}/api/plan/${id}`);
 if (!saved.ok) fail(`GET plan ${saved.status}`);
 const plan = (await saved.json()).plan || {};
