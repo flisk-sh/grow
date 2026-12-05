@@ -82,15 +82,39 @@ describe('plan', () => {
     expect(page.calls.every((c) => !c.url.includes('inference'))).toBe(true);
   });
 
-  test('makePlan asks for the plan, the emails and the posts in three calls and joins them', async () => {
+  test('makePlan asks for the plan, the emails and the posts together, then once more for a thin email answer', async () => {
     const model = fakeFetch();
     const out = await makePlan('https://a.com/', { fetch: fakeFetch(), model, citable: fakeFetch(), key: 'k' });
     const sys = model.calls.map((c) => JSON.parse(c.init.body).messages[0].content);
-    expect(sys).toHaveLength(3);
+    expect(sys).toHaveLength(4); // three parts, then the one retry the fixture's single email earns
     expect(sys.some((t) => t.includes('"posts"') && !t.includes('"places"') && !t.includes('"emails"'))).toBe(true);
     expect(sys.some((t) => t.includes('"emails"') && !t.includes('"places"'))).toBe(true);
     expect(out.plan.emails.length).toBeGreaterThan(0);
     expect(out.plan.places.length).toBeGreaterThan(0);
+  });
+
+  test('a thin email answer is asked once more and the new emails are merged', async () => {
+    const five = Array.from({ length: 5 }, (_, i) => ({ to: 'Role ' + i, subject: 'Subject ' + i, body: 'Hi,\nnote ' + i + '.\n[your name]' }));
+    let inferred = 0;
+    const base = fakeFetch();
+    const model = async (u, init) => {
+      if (!String(u).includes('inference')) return base(u, init);
+      inferred++;
+      const content = inferred === 4 ? { emails: five } : MODEL_PLAN;
+      return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+    };
+    const out = await makePlan('https://a.com/', { fetch: fakeFetch(), model, citable: fakeFetch(), key: 'k' });
+    expect(inferred).toBe(4);
+    expect(out.plan.emails.length).toBe(5);
+    expect(out.plan.thinEmails).toBeUndefined();
+  });
+
+  test('a page that cannot be read is marked, and an email list that stays thin says so', async () => {
+    const model = fakeFetch();
+    const noPage = async () => new Response('nope', { status: 403 });
+    const out = await makePlan('https://a.com/', { fetch: noPage, model, citable: fakeFetch(), key: 'k' });
+    expect(out.plan.pageRead).toBe(false);
+    expect(out.plan.thinEmails).toBe(true);
   });
 
   test('a plan lists communities that allow self-promotion and keeps a Discord draft', async () => {

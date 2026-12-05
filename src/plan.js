@@ -505,7 +505,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   const ask = (system) => model('https://inference.flisk.si/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: MODEL, temperature: 0.4, max_tokens: profile ? 3500 : 1400, messages: [{ role: 'system', content: system }, { role: 'user', content: `Link: ${url}\n${about}${factsText(page?.facts)}${others}` }] }),
+    body: JSON.stringify({ model: MODEL, temperature: 0.4, max_tokens: profile ? 3500 : 2000, messages: [{ role: 'system', content: system }, { role: 'user', content: `Link: ${url}\n${about}${factsText(page?.facts)}${others}` }] }),
     signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
   });
   let rs;
@@ -532,6 +532,25 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   }
   const plan = cleanPlan(raw, [url, site, ...links].filter(Boolean));
   if (!plan) return { error: 'model', message: 'the model did not give a usable plan' };
+  // The page promises five emails. A thin answer gets one more ask for the missing ones, never a loop:
+  // a maker who is shown "1 email" after "5 email drafts" thinks the plan failed.
+  let thinEmails = false;
+  if (plan.emails.length < 3) {
+    try {
+      const again = await ask(SYSTEM_EMAILS);
+      const j = again.ok ? await again.json().catch(() => null) : null;
+      const got = j ? cleanPlan({ buyers: plan.buyers, places: plan.places, emails: parseJson(j?.choices?.[0]?.message?.content)?.emails || [], posts: [] }) : null;
+      if (got) {
+        const seen = new Set(plan.emails.map((e) => e.subject.toLowerCase()));
+        for (const e of got.emails) {
+          const k = e.subject.toLowerCase();
+          if (!seen.has(k)) { seen.add(k); plan.emails.push(e); }
+          if (plan.emails.length >= 5) break;
+        }
+      }
+    } catch { /* keep the emails we have */ }
+    if (plan.emails.length < 3) thinEmails = true;
+  }
   // A made-up address that does not open loses its link; an email that pointed there gets another place.
   await checkPlaceLinks(plan.places, fetchImpl);
   withLinks(plan);
@@ -539,5 +558,5 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   if (brief) signEmails(plan.emails, brief.name);
   // Hacker News has its own post draft; listing it again under Get listed sends the maker there twice.
   const listings = plan.posts.some((p) => p.where === 'Hacker News') ? listingsFor(url).filter((l) => !/hacker news/i.test(l.name)) : listingsFor(url);
-  return { plan: { url, ...(site ? { site } : {}), ...(repo && !site ? { noSite: true } : {}), ...(brief ? { brief } : {}), ...plan, check, listings, promo: PROMO, tools: TOOLS }, links };
+  return { plan: { url, ...(site ? { site } : {}), ...(repo && !site ? { noSite: true } : {}), ...(brief ? { brief } : {}), pageRead: Boolean(page), ...(thinEmails ? { thinEmails: true } : {}), ...plan, check, listings, promo: PROMO, tools: TOOLS }, links };
 }

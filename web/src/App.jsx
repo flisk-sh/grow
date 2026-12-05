@@ -241,6 +241,9 @@ function PlanView({id, plan, onPlan}) {
   const [done, setDone] = useState(() => loadDone(id));
   const [full, setFull] = useState(() => /step-/.test(location.hash));
   const [saveAsk, setSaveAsk] = useState('');
+  const [said, setSaid] = useState('');
+  // One thumbs on the whole plan: the old classic page had this, the new app lost it, and it is how we learn a plan was bad.
+  const feedback = async (value) => { if (said) return; setSaid(value); try { await fetch('/api/feedback', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({plan: id, item: 'plan0', value})}); toast('Thanks, that helps.'); } catch { toast('Could not send that here.'); } };
   // The sparkle menu on a card: a ready-made change or free text goes to the model, and the new plan replaces this one.
   const rw = (kind, index) => {
     if (!id || id === 'example' || plan.generic || !onPlan) return null;
@@ -289,12 +292,18 @@ function PlanView({id, plan, onPlan}) {
           {id && <Button label="Share" variant="secondary" icon={ic(ShareIcon)} onClick={share} />}
           <Button label="Export" variant="secondary" icon={ic(ArrowDownTrayIcon)} onClick={() => { const md = planMd(id, plan); saveFile(planName(plan.url) + '-grow-plan.md', 'text/markdown', md); copy(md); }} />
           <Button label="Open the site" variant="secondary" href={plan.url} target="_blank" icon={ic(ArrowTopRightOnSquareIcon)} />
+          {id && !ex && !plan.generic && <HStack gap={1}>
+            <Button label={said ? 'Thanks' : 'Helpful'} size="sm" variant="ghost" isDisabled={!!said} onClick={() => feedback('up')} />
+            <Button label="Not helpful" size="sm" variant="ghost" isDisabled={!!said} onClick={() => feedback('down')} />
+          </HStack>}
         </HStack>
       </HStack>
 
       {saveAsk && <Banner status="info" title="Sign in to keep this plan" description={saveAsk + ' Only saving needs an account; everything else works without one.'} icon={ic(BookmarkIcon)}
         endContent={<Button label="Sign in" size="sm" variant="primary" href="/me" icon={ic(ArrowRightIcon)} />} isDismissable onDismiss={() => setSaveAsk('')} />}
       {plan.generic && <Banner status="warning" title="Made without the model" description="Its free budget is used up or it is too slow right now (it resets at 00:00 UTC). The AI-search check and the listings are real; the rest is a general guide. Press the button again tomorrow for a plan written for your page." />}
+      {plan.pageRead === false && <Banner status="warning" title="We could not read your page" description="The page did not answer, so this plan is guessed from the link alone: the product line, the buyers and the buyers' places may not fit. Check that the address opens in a private window, then press Make my plan again." />}
+      {plan.thinEmails && <Banner status="info" title={'Only ' + (plan.emails || []).length + ' email draft' + ((plan.emails || []).length === 1 ? '' : 's')} description="The model gave fewer emails than the five a plan usually has. Press Make my plan again for the same link, or ask a rewrite on the email you have. Everything else in the plan is complete." />}
 
       {plan.kind === 'followers' ? <Followers plan={plan} id={id} done={done} toggle={toggle} /> : <>
         {!full && nexts.length > 0 && <VStack gap={2}>
