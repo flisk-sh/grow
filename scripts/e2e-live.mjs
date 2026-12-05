@@ -14,7 +14,7 @@ const targetFor = (name) => {
 };
 const base = targetFor((process.argv[2] || 'https://grow.flisk.si').replace(/\/+$/, ''));
 // One line only: control characters and line breaks in anything logged are replaced.
-const clean = (v) => String(v).replace(/[\r\n\t\u0000-\u001f\u007f]/g, ' ').slice(0, 300);
+const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300);
 const fail = (m) => { console.error('FAIL', clean(m)); process.exit(1); };
 if (!base) fail('unknown target, use https://grow.flisk.si, http://localhost:8787 or http://127.0.0.1:8787');
 
