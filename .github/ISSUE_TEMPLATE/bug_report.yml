@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a bug on grow.flisk.si
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: The page or endpoint where the bug happened
+      placeholder: https://grow.flisk.si/
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do?
+      placeholder: |
+        1. Open https://grow.flisk.si/
+        2. Enter ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead?

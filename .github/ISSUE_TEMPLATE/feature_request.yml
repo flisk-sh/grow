@@ -1,0 +1,26 @@
+name: Feature request or docs problem
+description: Suggest an improvement or report a documentation problem
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options:
+        - Feature request
+        - Documentation problem
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like to see?
+      description: Describe the idea or the documentation problem.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why does it matter?
+      description: What problem does this solve for you?

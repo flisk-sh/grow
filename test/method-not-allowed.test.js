@@ -10,14 +10,18 @@ const call = (method, path) =>
 	}, { fetch: fakeFetch(), cache: fakeCache() });
 
 describe('plan endpoint methods', () => {
-	test('GET on the plan endpoint is 405 with Allow: POST and a JSON error', async () => {
+	test('unsupported methods on the plan endpoint return 405 with Allow: POST', async () => {
 		for (const method of ['GET', 'HEAD', 'PUT', 'DELETE', 'PATCH']) {
 			const res = await call(method, '/api/plan');
 			expect(res.status).toBe(405);
 			expect(res.headers.get('allow')).toBe('POST');
 			expect(res.headers.get('content-type')).toContain('application/json');
-			const body = await res.json();
-			expect(body.error).toContain('POST');
+			if (method === 'HEAD') {
+				expect(await res.text()).toBe('');
+			} else {
+				const body = await res.json();
+				expect(body.error).toContain('POST');
+			}
 		}
 	});
 

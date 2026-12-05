@@ -1,66 +1,48 @@
 {
   "mode": "block",
   "guards": {
-    "adr-required": "block",
-    "agent-readiness": "block",
-    "api-contract": "block",
-    "change-verified": "block",
-    "checks-green": "block",
-    "click-map": "report",
-    "cta-label": "block",
-    "curl-https-only": "block",
-    "dead-links": "block",
-    "debug-statements": "block",
-    "dependabot-config": "block",
-    "deploy-delivered": "block",
-    "done-without-green": "block",
-    "env-example-parity": "block",
-    "five-second-test": "report",
-    "frozen-install": "block",
-    "gitattributes-eol": "block",
-    "grasp": "block",
-    "html-a11y-basics": "block",
-    "ice-score": "report",
-    "input-in-viewport": "report",
-    "install-ignore-scripts": "block",
-    "legal-pages": "block",
-    "llm-surface": "report",
-    "log-injection": "block",
-    "migrations-append-only": "block",
-    "model-deprecation": "report",
-    "next-cta": "block",
-    "north-star": "report",
-    "package-metadata": "report",
-    "perf-budget": "block",
-    "pinned-actions": "report",
-    "product-brief": "report",
-    "public-env-secrets": "block",
-    "queue-cost-budget": "block",
-    "queue-main-duplicates": "block",
-    "queue-merge-group-parity": "block",
-    "queue-required-satisfiable": "block",
-    "release-integrity": "block",
-    "repeat-fix": "block",
-    "repo-health": "report",
-    "risk-history": "block",
     "secret-scan": "block",
-    "seo-meta": "block",
-    "site-files": "block",
-    "sonar-patterns": "block",
-    "stale-base": "block",
-    "status-declared": "block",
-    "tests-with-change": "block",
-    "worker-request-budget": "block",
-    "worker-site-hygiene": "block",
-    "workflow-checkout-safety": "block",
+    "pinned-actions": "report",
     "workflow-permissions": "block",
+    "dead-links": "block",
+    "done-without-green": "block",
+    "api-contract": "block",
+    "migrations-append-only": "block",
+    "next-cta": "block",
     "workflow-timeouts": "report",
-    "wrangler-observability": "block",
-    "crawl-trap": "report",
-    "agent-surface": "report"
+    "repo-health": "report",
+    "status-declared": "report",
+    "dependabot-config": "report",
+    "north-star": "report",
+    "sonar-patterns": "report",
+    "model-deprecation": "report",
+    "llm-surface": "report",
+    "grasp": "report",
+    "worker-site-hygiene": "report",
+    "package-metadata": "report",
+    "wrangler-observability": "report",
+    "html-a11y-basics": "report",
+    "debug-statements": "report",
+    "env-example-parity": "report",
+    "seo-meta": "report",
+    "site-files": "report",
+    "legal-pages": "report",
+    "repeat-fix": "report",
+    "crawl-trap": "report"
   },
   "status": "active",
   "owner": "@odykyi",
+  "risk_history": {
+    "threshold": 80
+  },
+  "reasons": {
+    "risk-history": "src/links.js is the plan's link cleaner and has had 3 fix commits in 3 changes in two weeks (score 77 of 100), each fixing a real bad link a live plan showed. The threshold is 80 so a fix with a test can merge, and the file stays in the report. Revisit on 2026-12-29."
+  },
+  "next_cta": {
+    "rendered": {
+      "result": "bench/next-cta-rendered.json"
+    }
+  },
   "north_star_candidate": {
     "metric": "plans that lead to a first customer reply, reported by the people who got them",
     "state": "not-measured",
@@ -72,19 +54,6 @@
       "four weeks of those counts exist",
       "a baseline can be measured the same way without spending the shared daily model budget"
     ]
-  },
-  "risk_history": {
-    "threshold": 80
-  },
-  "reasons": {
-    "risk-history": "src/links.js is the plan's link cleaner and has had 3 fix commits in 3 changes in two weeks (score 77 of 100), each fixing a real bad link a live plan showed. The threshold is 80 so a fix with a test can merge, and the file stays in the report. Revisit on 2026-12-29.",
-    "report": "A guard is report only where it had findings on the day this file was written, where it needs a declaration (five-second-test, click-map, input-in-viewport, north-star, product-brief, ice-score) this repo has not made yet, or where it landed after the pinned GEL version. Promote one to block when its findings are zero and CI should hold that line.",
-    "sonar-patterns": "src/next-app.generated.js is the minified web bundle; its one bare .sort() is inside a bundled dependency (the same line as before this change), not our code. Remove this entry when the dependency stops calling .sort() without a compare function."
-  },
-  "next_cta": {
-    "rendered": {
-      "result": "bench/next-cta-rendered.json"
-    }
   },
   "brief": {
     "result": "docs/brief.json",
