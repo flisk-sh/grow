@@ -12,7 +12,7 @@ import { verifyLoginToken } from './login-token.js';
 import { nextPage } from './next.js';
 
 const COOKIE = 'grow_s';
-const YEAR = 365 * 864e5;
+const MAX_AGE_S = 30 * 86400; // the cookie and the longest a token is accepted, from when it was issued
 const LISTEN_EVERY_MS = 10 * 60e3;
 const MAX_SITES = 10;
 const MAX_LEADS = 300;
@@ -36,7 +36,7 @@ export async function userId(req, env) {
   if (!id || !mac || !env.SESSION_SECRET) return '';
   return mac === await sign(env.SESSION_SECRET, id) ? id : '';
 }
-async function sessionCookie(env, id) { return setCookie(COOKIE, encodeURIComponent(`${id}.${await sign(env.SESSION_SECRET, id)}`), YEAR / 1000); }
+async function sessionCookie(env, id) { return setCookie(COOKIE, encodeURIComponent(`${id}.${await sign(env.SESSION_SECRET, id)}`), MAX_AGE_S); }
 
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 const signInReady = (env) => Boolean((env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) || (env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET));

@@ -112,6 +112,12 @@ describe('cabinet', () => {
     expect((await call(e, b, `/api/sites/${id}/leads`)).status).toBe(404);
     expect((await call(e, b, `/api/sites/${id}/delete`, {})).status).toBe(404);
   });
+  test('the cabinet cookie lasts 30 days, not a year', async () => {
+    const e = env();
+    const r = await handle(new Request(`${O}/me`), e, deps);
+    const set = r.headers.get('set-cookie');
+    expect(set).toContain('Max-Age=2592000');
+  });
   test('a forged cookie and a cross-site write are refused', async () => {
     const e = env();
     expect((await call(e, 'grow_s=a_123.bad', '/api/me')).status).toBe(401);
