@@ -94,10 +94,16 @@ export async function listen(keywords, { fetch: fetchImpl, days = 30, now = Date
   const runs = keywords.flatMap((q) => [searchHN(q, since, fetchImpl), searchBluesky(q, since, fetchImpl), searchGitHub(q, since, fetchImpl)]);
   const seen = new Set();
   const gists = new Set();
-  return (await Promise.all(runs)).flat()
-    .sort((a, b) => b.at - a.at)
-    .filter((l) => l.url && l.at >= since && mentions(l, keywords) && notOwn(l, exclude) && !seen.has(l.url) && seen.add(l.url) && !gists.has(gist(l)) && gists.add(gist(l)))
-    .slice(0, 60);
+  const out = [];
+  for (const l of (await Promise.all(runs)).flat().sort((a, b) => b.at - a.at)) {
+    if (!l.url || l.at < since || !mentions(l, keywords) || !notOwn(l, exclude) || seen.has(l.url)) continue;
+    const g = gist(l);
+    if (gists.has(g)) continue;
+    seen.add(l.url);
+    gists.add(g);
+    out.push(l);
+  }
+  return out.slice(0, 60);
 }
 
 export const redditSearch = (keywords) => `https://www.reddit.com/search/?q=${encodeURIComponent(keywords.map((k) => `"${k}"`).join(' OR '))}&sort=new&t=week`;

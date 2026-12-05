@@ -14,6 +14,7 @@ const YEAR = 365 * 864e5;
 const LISTEN_EVERY_MS = 10 * 60e3;
 const MAX_SITES = 10;
 const MAX_LEADS = 300;
+const LOGIN_OF = 'SELECT login FROM users WHERE id = ?';
 const STATUSES = ['new', 'replied', 'skip'];
 const LIST_STATUSES = ['todo', 'submitted', 'live'];
 const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -27,7 +28,9 @@ const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(/;\s*/).
 const setCookie = (name, v, maxAge) => `${name}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
 export async function userId(req, env) {
-  const [id, mac] = decodeURIComponent(cookieOf(req, COOKIE)).split('.');
+  let raw = '';
+  try { raw = decodeURIComponent(cookieOf(req, COOKIE)); } catch { return ''; } // a malformed %-escape is no session
+  const [id, mac] = raw.split('.');
   if (!id || !mac || !env.SESSION_SECRET) return '';
   return mac === await sign(env.SESSION_SECRET, id) ? id : '';
 }
@@ -54,6 +57,7 @@ async function keywordsFor(env, url) {
 // a long cookie keeps them signed in. `who` is { id, login }, id being GitHub's number.
 async function finishSignIn(req, env, who) {
   if (!who?.id || !who?.login) return new Response(null, { status: 302, headers: { location: '/me?signin=failed' } });
+  if (!env.SESSION_SECRET) return json(503, { error: 'The cabinet is not set up on this server yet.' });
   const id = `gh_${who.id}`;
   const before = await userId(req, env);
   const stmts = [env.DB.prepare('INSERT INTO users (id, login, created) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET login = excluded.login').bind(id, String(who.login).slice(0, 60), Date.now())];
@@ -121,10 +125,11 @@ export async function cabinet(req, env, deps = {}) {
   if (req.method !== 'GET' && req.headers.get('origin') && req.headers.get('origin') !== url.origin) return json(403, { error: 'Not allowed from another site.' });
   const uid = await userId(req, env);
   if (!uid) return json(401, { error: 'Open grow.flisk.si/me to start your cabinet.' });
-  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const sent = req.method === 'POST' ? await req.json().catch(() => null) : null;
+  const body = sent && typeof sent === 'object' && !Array.isArray(sent) ? sent : {}; // JSON null, numbers and arrays count as no body
 
   if (req.method === 'GET' && path === '/api/me') {
-    const user = uid.startsWith('gh_') ? await env.DB.prepare('SELECT login FROM users WHERE id = ?').bind(uid).first() : null;
+    const user = uid.startsWith('gh_') ? await env.DB.prepare(LOGIN_OF).bind(uid).first() : null;
     const { results: sites } = await env.DB.prepare(`SELECT s.id, s.url, s.keywords, s.plan_id, s.listened, s.created,
       (SELECT COUNT(*) FROM leads l WHERE l.site_id = s.id AND l.status = 'new') AS new_leads,
       (SELECT COUNT(*) FROM listings x WHERE x.site_id = s.id AND x.status != 'todo') AS listed
@@ -170,7 +175,7 @@ export async function cabinet(req, env, deps = {}) {
       const wait = site.listened + LISTEN_EVERY_MS - Date.now();
       let added = 0;
       if (wait <= 0) {
-        const me = uid.startsWith('gh_') ? await env.DB.prepare('SELECT login FROM users WHERE id = ?').bind(uid).first() : null;
+        const me = uid.startsWith('gh_') ? await env.DB.prepare(LOGIN_OF).bind(uid).first() : null;
         const name = (() => { try { return new URL(site.url).hostname.replace(/^www\./, '').split('.')[0]; } catch { return ''; } })();
         const [found, listed] = await Promise.all([
           listen(parseKeywords(site.keywords), { fetch: fetchImpl, exclude: { authors: [me?.login], owners: [name, me?.login] } }),
@@ -201,17 +206,18 @@ export async function cabinet(req, env, deps = {}) {
       const repo = await findRepo(site.url, { fetch: fetchImpl });
       const todo = jobsFor(site.url, repo).filter((j) => !(had || []).some((h) => h.kind === j.kind));
       if (!todo.length) return json(200, { posted: [], repo, note: 'Already posted today. Open the jobs below to see the answers.' });
-      let posted;
-      try { posted = await postJobs(todo, env.JOBS_KEY, { fetch: fetchImpl }); } catch (e) { return json(502, { error: e.message }); }
-      await env.DB.batch(posted.map((p) => env.DB.prepare('INSERT INTO posted (site_id, kind, job_id, link, title, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(site_id, kind) DO UPDATE SET job_id = excluded.job_id, link = excluded.link, title = excluded.title, at = excluded.at')
+      const { posted, errors } = await postJobs(todo, env.JOBS_KEY, { fetch: fetchImpl });
+      // Jobs that went through are saved even when another failed, so the next press does not post them twice.
+      if (posted.length) await env.DB.batch(posted.map((p) => env.DB.prepare('INSERT INTO posted (site_id, kind, job_id, link, title, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(site_id, kind) DO UPDATE SET job_id = excluded.job_id, link = excluded.link, title = excluded.title, at = excluded.at')
         .bind(site.id, p.kind, String(p.id), p.link, p.title, Date.now())));
+      if (errors.length) return json(502, { error: errors[0], posted, repo });
       return json(200, { posted, repo });
     }
     if (req.method === 'GET' && action === 'leads') {
       const { results: all } = await env.DB.prepare('SELECT url, source, title, text, author, author_url, at, status FROM leads WHERE site_id = ? ORDER BY at DESC LIMIT ?').bind(site.id, MAX_LEADS).all();
       // Unanswered leads that do not really use a phrase (or are your own) are dropped on every read, so old
       // loose matches vanish without waiting for the next search.
-      const me = uid.startsWith('gh_') ? await env.DB.prepare('SELECT login FROM users WHERE id = ?').bind(uid).first() : null;
+      const me = uid.startsWith('gh_') ? await env.DB.prepare(LOGIN_OF).bind(uid).first() : null;
       const name = (() => { try { return new URL(site.url).hostname.replace(/^www\./, '').split('.')[0]; } catch { return ''; } })();
       const kws = parseKeywords(site.keywords), ex = { authors: [me?.login], owners: [name, me?.login] };
       const stale = (all || []).filter((l) => l.status === 'new' && (!mentions(l, kws) || !notOwn(l, ex)));

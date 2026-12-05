@@ -22,7 +22,7 @@ export async function rankerFor(url, call) {
       const badge = RANKER + '/badge/' + j.slug + '.svg';
       Object.assign(out, { listed: true, url: RANKER + (j.url || '/' + repo), badge, stars: Number(j.product?.stars) || 0, markdown: `[![Flisk Ranker](${badge})](${RANKER + (j.url || '/' + repo)})` });
     }
-  } catch {}
+  } catch { /* the ranker is down or slow: the plan simply has no listing */ }
   return out;
 }
 
@@ -54,10 +54,13 @@ const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim()
 // Email and post bodies keep their line breaks.
 const text = (v, max) => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
 
+// Hosts the server must never fetch for a visitor: IP literals (loopback, link-local metadata, private ranges, IPv6),
+// localhost and internal-only names. A real site is reached by a public name.
+const privateHost = (h) => h.startsWith('[') || /^\d+(\.\d+){3}$/.test(h) || /(^|\.)(localhost|local|internal|localdomain|home|lan)\.?$/.test(h);
 export function httpUrl(v) {
   try {
     const u = new URL(String(v ?? '').trim().slice(0, 300));
-    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : '';
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !privateHost(u.hostname) ? u.href : '';
   } catch { return ''; }
 }
 
@@ -372,7 +375,7 @@ export function parseJson(s) {
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b <= a) return null;
   const j = t.slice(a, b + 1);
-  try { return JSON.parse(j); } catch {}
+  try { return JSON.parse(j); } catch { /* not valid yet: repaired below */ }
   // Small models write line breaks and tabs inside strings, and trailing commas: repair those and try once more.
   let fixed = '', inStr = false, esc = false;
   for (const ch of j) {
@@ -425,7 +428,7 @@ export const briefLine = (b) => !b ? '' : '\nThe maker says:' + (b.who ? ` it is
 export function signEmails(emails, name) {
   if (!name) return;
   // Without the placeholder the model often leaves the email unsigned: then the name goes on its own last line.
-  for (const e of emails) for (const k of ['body', 'followup']) if (e[k]) { e[k] = e[k].replace(/\[\s*your name\s*\]/gi, name); if (!e[k].includes(name)) e[k] = e[k].trimEnd() + '\n\n' + name; }
+  for (const e of emails) for (const k of ['body', 'followup']) if (e[k]) { e[k] = e[k].replace(/\[\s*your name\s*\]/gi, () => name); if (!e[k].includes(name)) e[k] = e[k].trimEnd() + '\n\n' + name; }
 }
 
 // Rewrite one email, post or place in a saved plan, keeping the rest. The model sees the plan's buyers and the item
@@ -460,7 +463,7 @@ ${RULES}`;
     j = parseJson((await res.json())?.choices?.[0]?.message?.content);
   } catch (e) { return { error: 'model', message: str(e?.message, 200) }; }
   const raw = j?.item;
-  if (kind === 'post' && raw) raw.where = list[index].where;
+  if (kind === 'post' && raw && typeof raw === 'object') raw.where = list[index].where;
   // cleanPlan does the cleaning; give it a minimal plan around the one item.
   const one = cleanPlan({ buyers: plan.buyers || 'x', places: kind === 'place' ? [raw] : plan.places?.length ? plan.places : [{ name: 'x' }], emails: kind === 'email' ? [raw] : [{ subject: 'x', body: 'x' }], posts: kind === 'post' ? [raw] : [] });
   const item = one?.[r.field]?.[0];

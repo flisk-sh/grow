@@ -45,6 +45,15 @@ const LLMS = `# Flisk Grow
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0b0b0d"/><path d="M14 46 L28 32 L36 40 L50 22" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="square"/><path d="M40 20 H52 V32" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="square"/></svg>';
 
 // Per-visitor limit kept in the Cache API (free, no writes counted). Not exact under races, which is fine for a guard.
+// What a shared plan's page shows before it loads: the host and a one-line summary. Null when the plan is gone or old.
+async function shareOf(env, planId) {
+  const row = await env.DB.prepare('SELECT url, data, created FROM plans WHERE id = ?').bind(planId).first();
+  if (!row || Date.now() - row.created > 30 * DAY_MS) return null;
+  let host = row.url; try { host = new URL(row.url).host; } catch { /* keep the link */ }
+  let summary = ''; try { const d = JSON.parse(row.data); summary = String(d.product || d.account || '').slice(0, 200); } catch { /* no summary */ }
+  return { host, summary };
+}
+
 async function visitorCount(ip, add, cache) {
   if (!cache) return 0;
   const key = new Request(`https://grow.flisk.si/__ip/${encodeURIComponent(ip)}/${today()}`);
@@ -78,11 +87,12 @@ async function route(req, env, deps = {}) {
   // A company's logo, fetched once and cached, so visitors' browsers only talk to grow.flisk.si.
   const lm = /^\/logo\/([a-z0-9.-]{3,80})$/.exec(path);
   if (lm) {
-    const hit = cache && await cache.match(req);
+    const cacheable = cache && req.method === 'GET'; // the Cache API only stores GET answers
+    const hit = cacheable && await cache.match(req);
     if (hit) return hit;
     const r = await fetchImpl(`https://icons.duckduckgo.com/ip3/${lm[1]}.ico`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
     const res = new Response(r?.ok ? r.body : ICON, { headers: { 'content-type': r?.ok ? (r.headers.get('content-type') || 'image/x-icon') : 'image/svg+xml', 'cache-control': 'public, max-age=604800' } });
-    if (cache && r?.ok) await cache.put(req, res.clone());
+    if (cacheable && r?.ok) await cache.put(req, res.clone());
     return res;
   }
   const ck = await clicks(req, env); if (ck) return ck;
@@ -125,13 +135,7 @@ async function route(req, env, deps = {}) {
     }
     const np = /^\/p\/([0-9a-f]{12})$/.exec(lp);
     if (np) {
-      const row = await env.DB.prepare('SELECT url, data, created FROM plans WHERE id = ?').bind(np[1]).first();
-      let share = null;
-      if (row && Date.now() - row.created <= 30 * DAY_MS) {
-        let h = row.url; try { h = new URL(row.url).host; } catch { /* keep the link */ }
-        let summary = ''; try { const d = JSON.parse(row.data); summary = String(d.product || d.account || '').slice(0, 200); } catch { /* no summary */ }
-        share = { host: h, summary };
-      }
+      const share = await shareOf(env, np[1]);
       return nextHtml(nextPage({ planId: np[1], share, index: false, lang }));
     }
     // Any other /p/ address: the home page with a 404 status, not bare text.
@@ -149,15 +153,7 @@ async function route(req, env, deps = {}) {
     const cm = /^\/classic(?:\/p\/([0-9a-f]{12}))?$/.exec(path);
     if (cm) {
       const planId = cm[1] || '';
-      let share = null;
-      if (planId) {
-        const row = await env.DB.prepare('SELECT url, data, created FROM plans WHERE id = ?').bind(planId).first();
-        if (row && Date.now() - row.created <= 30 * DAY_MS) {
-          let host = row.url; try { host = new URL(row.url).host; } catch { /* keep the link */ }
-          let summary = ''; try { const d = JSON.parse(row.data); summary = String(d.product || d.account || '').slice(0, 200); } catch { /* no summary */ }
-          share = { host, summary };
-        }
-      }
+      const share = planId ? await shareOf(env, planId) : null;
       return html(page({ planId, share, prefill: httpUrl(url.searchParams.get('url')) }), { 'x-robots-tag': 'noindex, nofollow' });
     }
   }

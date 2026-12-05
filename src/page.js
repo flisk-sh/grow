@@ -401,7 +401,7 @@ function drawFollowers(id, plan) {
   document.title = 'Followers plan for @' + plan.handle + ' · Flisk Grow';
   const head = section('A followers plan for @' + plan.handle, plan.account || '');
   const share = el('div', 'share');
-  share.append(button('Save to my cabinet', () => fetch('/me').then(() => fetch('/api/sites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: plan.url, plan: id }) })).then((r) => r.json()).then((j) => { location.href = '/me?site=' + j.id; })), shareBtn(id), link('Open the profile', plan.url), el('span', '', 'Kept 30 days. Nothing is posted for you.'));
+  share.append(button('Save to my cabinet', () => fetch('/me').then(() => fetch('/api/sites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: plan.url, plan: id }) })).then((r) => r.json()).then((j) => { location.href = '/me?site=' + j.id; }).catch(() => toast('Could not save. Try again.'))), shareBtn(id), link('Open the profile', plan.url), el('span', '', 'Kept 30 days. Nothing is posted for you.'));
   if (!id) share.querySelectorAll('button')[1].remove();
   head.append(share);
   if (plan.generic) head.append(el('p', 'note', 'Made without the model: its free budget is used up or it is too slow right now (the budget resets at 00:00 UTC). This is a general playbook with blanks to fill. Press the button again tomorrow for a plan written for your account.'));
@@ -482,7 +482,7 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 let J = null; // the plan on screen: id, ticked rows, steps, tabs
 const doneKey = (id) => 'grow-done:' + (id || 'guide');
 function loadDone(id) { try { return new Set(JSON.parse(localStorage.getItem(doneKey(id)) || '[]')); } catch (e) { return new Set(); } }
-function saveDone() { try { localStorage.setItem(doneKey(J.id), JSON.stringify([...J.done])); } catch (e) {} }
+function saveDone() { try { localStorage.setItem(doneKey(J.id), JSON.stringify([...J.done])); } catch (e) { /* storage is full or blocked: progress just is not kept */ } }
 
 // Feedback on one item: thumbs up or down, and once it is ticked, did it work. Sent to /api/feedback as counts only,
 // remembered in this browser so a second click does not count twice.
@@ -491,7 +491,7 @@ const fbKey = (id) => 'grow-fb:' + id;
 function fbLoad(id) { try { return JSON.parse(localStorage.getItem(fbKey(id)) || '{}'); } catch (e) { return {}; } }
 function fbSend(key, slot, value, box) {
   const m = J.fb[key] = J.fb[key] || {}; if (m[slot] === value) return; m[slot] = value;
-  try { localStorage.setItem(fbKey(J.id), JSON.stringify(J.fb)); } catch (e) {}
+  try { localStorage.setItem(fbKey(J.id), JSON.stringify(J.fb)); } catch (e) { /* storage is full or blocked: the note is just not kept */ }
   box.querySelectorAll('[data-' + slot + ']').forEach((b) => b.classList.toggle('on', b.dataset[slot] === value));
   fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: J.id, item: key, value }) }).catch(() => {});
   toast(slot === 't' ? 'Thanks. This helps the next plans.' : 'Noted. Thanks.');
@@ -692,7 +692,7 @@ function draw(id, plan) {
   const bar = el('div', 'jbar');
   J.count = el('span', 'jcount'); tip(J.count, 'Tasks done across all 5 steps');
   const cnt = el('span', 'jcwrap'); cnt.append(svg('check'), J.count);
-  bar.append(cnt); if (!ex) bar.append(ibtn('Save to my cabinet', 'save', 'Keep this plan in your cabinet and watch new places to post', () => saveSite(id, plan).then((j) => { location.href = '/me?site=' + j.id; })));
+  bar.append(cnt); if (!ex) bar.append(ibtn('Save to my cabinet', 'save', 'Keep this plan in your cabinet and watch new places to post', () => saveSite(id, plan).then((j) => { location.href = '/me?site=' + j.id; }).catch(() => toast('Could not save. Try again.'))));
   if (id) bar.append(ibtn('Share this plan', 'share', 'Send a link to this plan to your team', () => { const u = location.origin + (ex ? '/example' : '/p/' + id); if (navigator.share) navigator.share({ title: document.title, url: u }).catch(() => {}); else copy(u); }, true));
   bar.append(ibtn('Calendar', 'cal', 'Download the Day 1, 3 and 5 tasks and the follow-ups as calendar events (.ics) for Google Calendar, Outlook or Apple', () => saveFile(planName(plan.url) + '-grow-plan.ics', 'text/calendar', planIcs(id, plan))));
   bar.append(ibtn('Export', 'down2', 'Download the plan as a Markdown to-do list (pastes into Notion, Obsidian, GitHub). The text is copied too.', () => { const md = planMd(id, plan); saveFile(planName(plan.url) + '-grow-plan.md', 'text/markdown', md); copy(md); }));
@@ -977,7 +977,7 @@ function burst(x, y, n) {
 // Asked once per browser, after the first plan made here: a card with a star button and Later.
 function askStar() {
   try { if (localStorage.getItem('grow-star-asked')) return; } catch (e) { return; }
-  const mark = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch (e) {} };
+  const mark = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch (e) { /* storage is blocked: the star prompt may show again */ } };
   const old = $('.star-ask'); if (old) old.remove();
   const box = el('div', 'star-ask'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Star Grow on GitHub');
   const close = () => { mark(); box.classList.remove('on'); setTimeout(() => box.remove(), 450); };
