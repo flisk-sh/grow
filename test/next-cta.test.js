@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { nextPage } from '../src/next.js';
-import { NEXT_CSS as CSS } from '../src/next-app.generated.js';
+import { NEXT_CSS as CSS } from '../src/vendor/next-app.generated.js';
 import { entries } from '../scripts/next-cta-rendered.mjs';
 
 const html = nextPage({ index: true });

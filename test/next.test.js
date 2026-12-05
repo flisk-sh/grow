@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
-import { NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS_PATH } from '../src/next-app.generated.js';
+import { NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS_PATH } from '../src/vendor/next-app.generated.js';
 import { fakeD1 } from './fake-d1.js';
 import { makeApp } from './fixtures.js';
 

@@ -2,7 +2,7 @@
 // The app is built from web/ by scripts/embed-web.mjs into next-app.generated.js (committed, so deploys need no build step).
 // The Worker serves its JS, CSS and fonts as files at /_app/<name>.<hash>.<ext>, cached for a year.
 import { SHELL, SITE, hreflangLinks, prefixOf } from './i18n.js';
-import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './next-app.generated.js';
+import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './vendor/next-app.generated.js';
 
 const YEAR = 'public, max-age=31536000, immutable';
 const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN' };
