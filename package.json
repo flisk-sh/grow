@@ -1,8 +1,16 @@
 {
   "name": "flisk-grow",
+  "description": "Growth plans and community lead tracking for builders",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flisk-sh/grow.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "bun test",
     "dev": "bun scripts/dev.mjs",
