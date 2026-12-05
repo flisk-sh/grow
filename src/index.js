@@ -28,7 +28,7 @@ const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www
   + '</urlset>';
 const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nAllow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/grow/security/advisories/new
-Expires: 2027-06-01T00:00:00Z
+Expires: 2028-06-01T00:00:00Z
 Preferred-Languages: en
 Canonical: https://grow.flisk.si/.well-known/security.txt
 `;
@@ -266,7 +266,9 @@ async function route(req, env, deps = {}) {
 
 // Every response, whatever route made it, leaves with the baseline security headers.
 export async function handle(req, env, deps = {}) {
-  return withSecurityHeaders(await route(req, env, deps));
+  const res = withSecurityHeaders(await route(req, env, deps));
+  if (req.method === 'HEAD') return new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers });
+  return res;
 }
 
 export default {
