@@ -1,6 +1,6 @@
 // grow.flisk.si: paste a link, get a plan to find the first customers. No sign-in. Plans are kept 30 days at /p/<id>.
 import { trimEndChars } from './textutil.js';
-import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, makePlan, profileOf, rankerFor, rewriteItem, soonNetwork, workersAi } from './plan.js';
+import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, makePlan, profileOf, rankerFor, rewriteItem, soonNetwork } from './plan.js';
 import { feedback } from './feedback.js';
 import { EXAMPLE } from './example.js';
 import { page } from './page.js';
@@ -64,10 +64,10 @@ async function visitorCount(ip, add, cache) {
   return n;
 }
 
-// The model: Workers AI when bound (fast), else inference.flisk.si through its service binding.
+// The model: inference.flisk.si through its service binding, else a plain fetch with INFERENCE_KEY. Null when no key.
 function modelFor(env, fetchImpl) {
-  const inference = env.INFERENCE_KEY ? (env.INFERENCE ? (u, init) => env.INFERENCE.fetch(u, init) : fetchImpl) : null;
-  return env.AI ? workersAi(env.AI, inference, env.WORKERS_AI_MODEL || undefined) : inference;
+  if (!env.INFERENCE_KEY) return null;
+  return env.INFERENCE ? (u, init) => env.INFERENCE.fetch(u, init) : fetchImpl;
 }
 
 async function route(req, env, deps = {}) {
@@ -197,7 +197,7 @@ async function route(req, env, deps = {}) {
     if (await visitorCount(ip, false, cache) >= perVisitor) return json(429, { error: `You made ${perVisitor} plans today, the free limit. Come back tomorrow (00:00 UTC).` });
     const used = (await env.DB.prepare('SELECT n FROM days WHERE day = ?').bind(today()).first())?.n ?? 0;
     if (used >= perDay) return json(429, { error: `Today's ${perDay} free plans are made. Come back tomorrow (00:00 UTC).` });
-    if (!env.INFERENCE_KEY && !env.AI) return json(503, { error: 'The model is not set up on this server yet.' });
+    if (!env.INFERENCE_KEY) return json(503, { error: 'The model is not set up on this server yet.' });
 
     const model = modelFor(env, fetchImpl);
     const citable = env.CITABLE ? (u, init) => env.CITABLE.fetch(u, init) : fetchImpl;

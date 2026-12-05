@@ -253,22 +253,23 @@ describe('click targets', () => {
   });
 });
 
-describe('model on the AI binding', () => {
-  test('a plan is written by Workers AI without calling inference', async () => {
-    const { MODEL_PLAN } = await import('./fixtures.js');
-    const runs = [];
-    const AI = { run: async (model) => { runs.push(model); return { response: MODEL_PLAN }; } };
-    const s = setup({ AI });
+describe('model through inference', () => {
+  test('a plan is written by inference over fetch when there is no service binding', async () => {
+    const s = setup();
     const r = await s.post('https://a.com/');
     expect(r.status).toBe(200);
-    expect(runs.length).toBeGreaterThan(0);
-    expect(s.modelCalls()).toBe(0);
+    expect(s.modelCalls()).toBeGreaterThan(0);
   });
 
-  test('the AI binding alone is enough, no inference key needed', async () => {
+  test('the INFERENCE service binding is used when bound, not the network', async () => {
     const { MODEL_PLAN } = await import('./fixtures.js');
-    const r = await setup({ INFERENCE_KEY: '', AI: { run: async () => ({ response: MODEL_PLAN }) } }).post('https://a.com/');
+    const urls = [];
+    const INFERENCE = { fetch: async (u) => { urls.push(String(u)); return Response.json({ choices: [{ message: { content: JSON.stringify(MODEL_PLAN) } }] }); } };
+    const s = setup({ INFERENCE });
+    const r = await s.post('https://a.com/');
     expect(r.status).toBe(200);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(s.modelCalls()).toBe(0);
   });
 });
 

@@ -1,4 +1,4 @@
-// Local preview: the real Worker code with D1 on bun:sqlite and a stand-in model and Citable (no key, no neurons).
+// Local preview: the real Worker code with D1 on bun:sqlite and a stand-in model and Citable (no key, no real model calls).
 // bun scripts/dev.mjs  ->  http://localhost:8819
 import { handle } from '../src/index.js';
 import { fakeD1 } from '../test/fake-d1.js';
