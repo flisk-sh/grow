@@ -73,3 +73,16 @@ body{overflow:hidden}
 .lang-menu a:hover{background:rgba(127,127,127,.12)}
 .lang-menu a[aria-current]{font-weight:600}
 .lang-check{width:14px;height:14px;flex:none;stroke-width:2}
+
+/* Tap and click targets. Touch widths (max-width 760px) get 40px, desktop 32px; the look stays the same:
+   min-height on the Astryx buttons and inputs, and an invisible ::after that extends the small language pill. */
+@media (max-width:760px){
+  .astryx-button,.astryx-text-input,.lang-menu a,.pro-fab,.star-x{min-height:40px}
+  .astryx-button,.pro-fab,.star-x{min-width:40px}
+  .lang-pill>summary::after{content:"";position:absolute;inset:-6px -8px}
+}
+@media (min-width:761px){
+  .astryx-button,.astryx-text-input{min-height:32px}
+  .lang-pill>summary::after{content:"";position:absolute;inset:-2px 0}
+}
+.lang-pill>summary{position:relative}
