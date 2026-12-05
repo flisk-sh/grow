@@ -4,7 +4,9 @@
 // grow.flisk.si is refused by chat.flisk.si.
 export const TOKEN_SECONDS = 60;
 const enc = new TextEncoder();
-const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// Drop trailing '=' padding (a loop, not a regex: `=+$` backtracks super-linearly).
+const trimPadding = (s) => { let end = s.length; while (end > 0 && s[end - 1] === '=') end--; return s.slice(0, end); };
+const b64u = (bytes) => trimPadding(btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_'));
 const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export async function makeKeys() {

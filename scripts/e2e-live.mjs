@@ -12,7 +12,9 @@ const targetFor = (name) => {
     default: return null;
   }
 };
-const base = targetFor((process.argv[2] || 'https://grow.flisk.si').replace(/\/+$/, ''));
+// Trailing slashes dropped with a loop: the regex `/\/+$/` backtracks super-linearly.
+const trimSlashes = (s) => { let end = s.length; while (end > 0 && s[end - 1] === '/') end--; return s.slice(0, end); };
+const base = targetFor(trimSlashes(process.argv[2] || 'https://grow.flisk.si'));
 // One line only: control characters and line breaks in anything logged are replaced.
 const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300);
 const fail = (m) => { console.error('FAIL', clean(m)); process.exit(1); };
