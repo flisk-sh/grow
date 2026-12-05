@@ -17,6 +17,6 @@ test('it names the repo advisories page and expires at least six months out', as
   expect(text).toContain('Contact: https://github.com/flisk-sh/grow/security/advisories/new');
   expect(text).toContain('Canonical: https://grow.flisk.si/.well-known/security.txt');
   const expires = text.match(/^Expires: (\S+)$/m)?.[1];
-  expect(expires).toBeTruthy();
+  expect(expires).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   expect(Date.parse(expires)).toBeGreaterThan(Date.now() + 180 * 24 * 60 * 60 * 1000);
 });
