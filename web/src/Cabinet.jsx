@@ -13,11 +13,12 @@ import {
   ChatBubbleLeftRightIcon, ListBulletIcon, SparklesIcon,
 } from '@heroicons/react/24/outline';
 import {Logo} from './logos.jsx';
+import {CardWithHeader} from './CardHeader.jsx';
+import {safeHref, withScheme} from './safe.js';
 
 // The cabinet at /me in the Astryx look: your sites, the people talking about the problem each one solves, where you listed it.
 const ic = (I) => <Icon icon={I} size="sm" />;
 const GH_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
-const withScheme = (t) => { const v = String(t || '').trim(); return v && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? 'https://' + v : v; };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const host = (u) => {
   try {
@@ -62,17 +63,7 @@ function Who({me}) {
   return <Text type="supporting" color="secondary">Kept in this browser.</Text>;
 }
 
-function Panel({title, sub, icon, children}) {
-  return (
-    <Card><VStack gap={3}>
-      <VStack gap={1}>
-        <HStack gap={2} align="center">{icon && <Icon icon={icon} size="md" />}<Heading level={3}>{title}</Heading></HStack>
-        {sub && <Text type="supporting" color="secondary">{sub}</Text>}
-      </VStack>
-      {children}
-    </VStack></Card>
-  );
-}
+const Panel = CardWithHeader;
 
 function Leads({id, d, reload, refresh}) {
   const s = d.site;
@@ -97,7 +88,7 @@ function Leads({id, d, reload, refresh}) {
         <div style={{flex: 1, minWidth: 220}}><TextInput label="Search phrases, comma separated" isLabelHidden value={kw} onChange={setKw} startIcon={ic(MagnifyingGlassIcon)} /></div>
         <Button label="Save phrases" variant="secondary" onClick={saveKw} />
         <Button label={busy ? 'Looking…' : 'Find people now'} variant="primary" isDisabled={busy} onClick={listenNow} icon={ic(MagnifyingGlassIcon)} />
-        <Button label="Search Reddit" variant="secondary" href={d.reddit} target="_blank" icon={<Logo name="reddit" url="https://reddit.com" size={16} />} />
+        <Button label="Search Reddit" variant="secondary" href={safeHref(d.reddit)} target="_blank" rel="noopener noreferrer" icon={<Logo name="reddit" url="https://reddit.com" size={16} />} />
       </HStack>
       <Text type="supporting" color="secondary">{s.listened ? 'Last looked ' + ago(s.listened) + '.' : 'Not looked yet.'}</Text>
       <div><SegmentedControl label="Show posts" value={filter} onChange={setFilter}>
@@ -113,10 +104,10 @@ function Leads({id, d, reload, refresh}) {
           <VStack gap={1} style={{flex: 1, minWidth: 220}}>
             {l.title && <Text weight="semibold">{l.title}</Text>}
             <Text color="secondary" style={{overflowWrap: 'anywhere'}}>{l.text}</Text>
-            {l.author_url ? <Text type="supporting"><a href={l.author_url} target="_blank" rel="noopener">{l.author}</a></Text> : <Text type="supporting" color="secondary">{l.author}</Text>}
+            {l.author_url ? <Text type="supporting"><a href={safeHref(l.author_url)} target="_blank" rel="noopener noreferrer">{l.author}</a></Text> : <Text type="supporting" color="secondary">{l.author}</Text>}
           </VStack>
           <VStack gap={2} style={{flex: 'none'}}>
-            <Button label="Open and reply" size="sm" variant="primary" href={l.url} target="_blank" icon={ic(ArrowTopRightOnSquareIcon)} />
+            <Button label="Open and reply" size="sm" variant="primary" href={safeHref(l.url)} target="_blank" rel="noopener noreferrer" icon={ic(ArrowTopRightOnSquareIcon)} />
             {l.status !== 'replied' && <Button label="Mark replied" size="sm" variant="secondary" icon={ic(CheckIcon)} onClick={mark(l, 'replied')} />}
             {l.status !== 'skip' && <Button label="Skip" size="sm" variant="ghost" onClick={mark(l, 'skip')} />}
             {l.status !== 'new' && <Button label="Back to new" size="sm" variant="ghost" onClick={mark(l, 'new')} />}
@@ -135,7 +126,7 @@ function ListingRow({id, p, cur}) {
     <Card variant="subtle"><HStack gap={3} align="center" wrap="wrap">
       <HStack gap={2} align="center" style={{flex: '1 1 180px', minWidth: 0}}>
         <Logo name={p.name} url={p.url} size={18} />
-        <a href={cur.link || p.url} target="_blank" rel="noopener" title={p.why} style={{fontWeight: 600}}>{p.name}</a>
+        <a href={safeHref(cur.link) || safeHref(p.url)} target="_blank" rel="noopener noreferrer" title={p.why} style={{fontWeight: 600}}>{p.name}</a>
         {status === 'live' && <Badge label="Live" variant="green" />}
       </HStack>
       <select className="cab-select" aria-label={'Status on ' + p.name} value={status} onChange={(e) => { setStatus(e.target.value); save(e.target.value, link); }}>
@@ -157,7 +148,7 @@ function Site({id, me, refresh, onGone}) {
   if (!d) return <Text color="secondary">Loading…</Text>;
   const s = d.site;
   const have = {}; d.listings.forEach((x) => { have[x.place] = x; });
-  const postJobs = async (ev) => { try { const j = await api('/api/sites/' + id + '/jobs', {}); toast(j.note || j.posted.length + ' jobs posted'); reload(); } catch (e) { toast(e.message); } };
+  const postJobs = async () => { try { const j = await api('/api/sites/' + id + '/jobs', {}); toast(j.note || j.posted.length + ' jobs posted'); reload(); } catch (e) { toast(e.message); } };
   const remove = async () => { if (!confirm('Remove ' + host(s.url) + ' and its saved posts and listings?')) return; try { await api('/api/sites/' + id + '/delete', {}); onGone(); } catch (e) { toast(e.message); } };
   return (
     <VStack gap={4}>
@@ -171,14 +162,14 @@ function Site({id, me, refresh, onGone}) {
         <div><Button label="Post as jobs" variant="primary" icon={ic(BriefcaseIcon)} onClick={postJobs} /></div>
         {(d.jobs || []).map((j) => (
           <Card key={j.link} variant="subtle"><HStack gap={2} align="center" justify="space-between" wrap="wrap">
-            <a href={j.link} target="_blank" rel="noopener" style={{fontWeight: 600}}>{j.title}</a>
+            <a href={safeHref(j.link)} target="_blank" rel="noopener noreferrer" style={{fontWeight: 600}}>{j.title}</a>
             <Text type="supporting" color="secondary">posted {ago(j.at)}</Text>
           </HStack></Card>
         ))}
       </Panel>
       <Panel title="This site" icon={SparklesIcon}>
         <HStack gap={2} wrap="wrap">
-          <Button label="Open the site" variant="secondary" href={s.url} target="_blank" icon={ic(ArrowTopRightOnSquareIcon)} />
+          <Button label="Open the site" variant="secondary" href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" icon={ic(ArrowTopRightOnSquareIcon)} />
           {s.plan_id ? <Button label="Its growth plan" variant="secondary" href={'/p/' + s.plan_id} /> : <Button label="Make its growth plan" variant="secondary" href={'/?url=' + encodeURIComponent(s.url)} />}
           <Button label="Remove from cabinet" variant="ghost" icon={ic(TrashIcon)} onClick={remove} />
         </HStack>

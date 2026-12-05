@@ -13,7 +13,7 @@ export function RedditCard({id, done, toggle, rewrite, post, actions}) {
       <div className="rd-wrap">
         <div className="rd-votes">
           <button type="button" className={vote === 1 ? 'up' : ''} onClick={() => setVote(vote === 1 ? 0 : 1)} aria-label="Upvote" tabIndex={-1}>▲</button>
-          <b>{vote ? 1 : 0}</b>
+          <b>{vote}</b>
           <button type="button" className={vote === -1 ? 'down' : ''} onClick={() => setVote(vote === -1 ? 0 : -1)} aria-label="Downvote" tabIndex={-1}>▼</button>
         </div>
         <div className="rd-main">

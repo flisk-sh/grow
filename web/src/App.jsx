@@ -1,5 +1,5 @@
-import {useEffect, useMemo, useState} from 'react';
-import {AppShell, useAppShellMobile} from '@astryxdesign/core/AppShell';
+import {useEffect, useState} from 'react';
+import {AppShell} from '@astryxdesign/core/AppShell';
 import {MobileNav, MobileNavToggle} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavItem, SideNavSection, SideNavRenderContext} from '@astryxdesign/core/SideNav';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
@@ -25,6 +25,8 @@ import {postCardFor} from './cards/PostCard.jsx';
 import Cabinet from './Cabinet.jsx';
 import {LANG, PREFIX, t} from './i18n.js';
 import LangPill from './LangPill.jsx';
+import {CardWithHeader} from './CardHeader.jsx';
+import {safeHref, withScheme} from './safe.js';
 
 const GitHubIcon = () => <Logo name="GitHub" size={18} />;
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -32,7 +34,6 @@ const lg = (name, url) => <Logo name={name} url={url} size={18} />;
 const BOOT = window.__BOOT__ || {};
 
 // ---------- helpers ----------
-const host = (u) => { try { return new URL(u).host; } catch { return String(u); } };
 function planName(u) {
   try {
     const x = new URL(u); const h = x.host.replace(/^www\./, '');
@@ -44,7 +45,6 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 const enc = encodeURIComponent;
 const gmail = (e) => 'https://mail.google.com/mail/?view=cm&fs=1&su=' + enc(e.subject) + '&body=' + enc(e.body);
 const mailto = (e) => 'mailto:?subject=' + enc(e.subject) + '&body=' + enc(e.body);
-const withScheme = (t) => { const v = String(t || '').trim(); return v && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? 'https://' + v : v; };
 const planLink = (id) => location.origin + PREFIX + (id === 'example' ? '/example' : id ? '/p/' + id : '/');
 const BSKY = (n) => n === 'Bluesky';
 // Instagram has no "write a post" link, so its button opens Instagram and the text is copied beside it.
@@ -79,7 +79,7 @@ function planMd(id, plan) {
 async function saveSite(id, plan) {
   await fetch('/me');
   const r = await fetch('/api/sites', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({url: plan.url, plan: id})});
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong.'); return j;
 }
 
 const doneKey = (id) => 'grow-done:' + (id || 'guide');
@@ -87,19 +87,13 @@ const loadDone = (id) => { try { return new Set(JSON.parse(localStorage.getItem(
 
 // ---------- building blocks ----------
 function OpenBtn({label, href, logo, primary, icon}) {
-  return <Button label={label} size="sm" variant={primary ? 'primary' : 'secondary'} href={href} target="_blank" icon={logo || ic(icon || ArrowTopRightOnSquareIcon)} />;
+  return <Button label={label} size="sm" variant={primary ? 'primary' : 'secondary'} href={safeHref(href)} target="_blank" rel="noopener noreferrer" icon={logo || ic(icon || ArrowTopRightOnSquareIcon)} />;
 }
 const CopyBtn = ({text, label = 'Copy'}) => <Button label={label} size="sm" variant="ghost" icon={ic(ClipboardDocumentIcon)} onClick={() => copy(text)} />;
 
 function Section({title, sub, icon, count, children}) {
   return (
-    <Card><VStack gap={3}>
-      <VStack gap={1}>
-        <HStack gap={2} align="center">{icon && <Icon icon={icon} size="md" />}<Heading level={3}><Names text={title} /></Heading>{count != null && <Badge label={String(count)} />}</HStack>
-        {sub && <Text type="supporting" color="secondary"><Names text={sub} /></Text>}
-      </VStack>
-      {children}
-    </VStack></Card>
+    <CardWithHeader title={<Names text={title} />} sub={sub && <Names text={sub} />} icon={icon} badge={count != null && <Badge label={String(count)} />}>{children}</CardWithHeader>
   );
 }
 
@@ -140,7 +134,7 @@ function StepBody({step, plan, id, done, toggle, goAbout, rw}) {
         <HStack gap={3} align="center"><div className="ring" style={{'--p': p.check.score, '--c': p.check.score >= 70 ? '#22a55a' : p.check.score >= 40 ? '#e0a000' : '#d33'}}><b>{p.check.score}<small>/100 · {p.check.grade}</small></b></div>
           <VStack gap={2}><Text weight="semibold">{p.check.score >= 70 ? 'AI search can read it' : 'Fix these first'}</Text>
             <OpenBtn label="Full report on Citable" href={p.check.report} logo={lg('Citable')} primary /></VStack></HStack>
-        <VStack gap={3}>{p.check.fixes.length ? p.check.fixes.map((f, i) => (
+        <VStack gap={3}>{p.check.fixes.length ? p.check.fixes.map((f) => (
           <HStack key={f.title} gap={2} align="start"><Badge label={f.status === 'pass' ? 'OK' : f.status === 'warn' ? 'Warn' : 'Fail'} variant={f.status === 'pass' ? 'success' : f.status === 'warn' ? 'warning' : 'error'} />
             <VStack gap={0} style={{flex: 1}}><Text weight="semibold"><Names text={f.title} /></Text><Text type="supporting" color="secondary"><Names text={f.summary} /></Text></VStack><CopyBtn text={f.title + ': ' + f.summary} /></HStack>)) : <Text color="secondary">Nothing to fix: AI search can read this page.</Text>}</VStack>
       </div> : <HStack gap={3} align="center"><Text color="secondary">{p.noSite ? 'This link is a GitHub repo, so there is no page of yours to check. Add your website and make the plan again.' : 'The check did not answer this time.'}</Text><OpenBtn label="Try on Citable" href="https://citable.flisk.si" logo={lg('Citable')} /></HStack>}
@@ -192,7 +186,7 @@ function GapsCard({id, plan}) {
     setState({busy: true, out: null, err: ''});
     try {
       const a = await saveSite(id, plan);
-      const j = await fetch('/api/sites/' + a.id + '/jobs', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'}).then((r) => r.json());
+      const j = await fetch('/api/sites/' + a.id + '/jobs', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'}).then((r) => r.json().catch(() => ({})).then((b) => (r.ok ? b : {error: b.error || 'Something went wrong.'})));
       if (j.error) throw new Error(j.error);
       setState({busy: false, out: {...j, site: a.id}, err: ''});
     } catch (e) { setState({busy: false, out: null, err: e.message}); }
@@ -259,7 +253,7 @@ function PlanView({id, plan, onPlan}) {
       } catch (e) { toast(e.message); } finally { setBusyKey(''); }
     }};
   };
-  const toggle = (k) => setDone((d) => { const n = new Set(d); n.has(k) ? n.delete(k) : n.add(k); try { localStorage.setItem(doneKey(id), JSON.stringify([...n])); } catch { /* storage blocked */ } return n; });
+  const toggle = (k) => setDone((d) => { const n = new Set(d); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem(doneKey(id), JSON.stringify([...n])); } catch { /* storage blocked */ } return n; });
   useEffect(() => { document.title = (plan.kind === 'followers' ? 'Followers plan for @' + plan.handle : 'Grow plan for ' + planName(plan.url)) + ' · Flisk Grow'; }, [plan]);
   const title = plan.kind === 'followers' ? 'A followers plan for @' + plan.handle : 'A plan for ' + planName(plan.url);
 
@@ -291,7 +285,7 @@ function PlanView({id, plan, onPlan}) {
           {!ex && <Button label="Save to my cabinet" variant="primary" icon={ic(BookmarkIcon)} onClick={save} />}
           {id && <Button label="Share" variant="secondary" icon={ic(ShareIcon)} onClick={share} />}
           <Button label="Export" variant="secondary" icon={ic(ArrowDownTrayIcon)} onClick={() => { const md = planMd(id, plan); saveFile(planName(plan.url) + '-grow-plan.md', 'text/markdown', md); copy(md); }} />
-          <Button label="Open the site" variant="secondary" href={plan.url} target="_blank" icon={ic(ArrowTopRightOnSquareIcon)} />
+          <Button label="Open the site" variant="secondary" href={safeHref(plan.url)} target="_blank" rel="noopener noreferrer" icon={ic(ArrowTopRightOnSquareIcon)} />
           {id && !ex && !plan.generic && <HStack gap={1}>
             <Button label={said ? 'Thanks' : 'Helpful'} size="sm" variant="ghost" isDisabled={!!said} onClick={() => feedback('up')} />
             <Button label="Not helpful" size="sm" variant="ghost" isDisabled={!!said} onClick={() => feedback('down')} />
@@ -362,7 +356,7 @@ function Home({onPlan}) {
     setRecent(saveRecent(u)); setBusy(true);
     try {
       const r = await fetch('/api/plan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({url: u, about: about.trim() || undefined})});
-      const j = await r.json(); if (!r.ok) throw new Error(j.error || t('wrong'));
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || t('wrong'));
       onPlan(j.id || '', j.plan);
     } catch (x) { setErr(x.message); setBusy(false); }
   };
@@ -419,7 +413,7 @@ function Nav({go, plan, id, me}) {
       </SideNavSection>
       <SideNavSection title="Flisk">
         <SideNavItem label={t('navExample')} icon={SparklesIcon} onClick={() => go('/example')} />
-        <SideNavItem label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" />
+        <SideNavItem label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
       </SideNavSection>
     </SideNav>
   );
@@ -436,7 +430,7 @@ function StarAsk() {
     return () => clearTimeout(t);
   }, []);
   if (!show) return null;
-  const close = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch {} setShow(false); };
+  const close = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch { /* storage blocked */ } setShow(false); };
   return (
     <div className="star-ask" role="dialog" aria-label="Star Grow on GitHub">
       <div className="star-head">
