@@ -207,7 +207,7 @@ Every email and post opens already written. You press Send.
 
 Paste the link to what you made. Add one line on who it is for if you like. No sign-in is asked.
 
-![The Flisk Grow home page: Find your first customers, free, no sign-in, plans kept 30 days](docs/images/app-home.png)
+![The Flisk Grow home page with a GitHub link and a one-line audience typed in, next to the Make my plan button](docs/images/feature-1.png)
 
 <div align="right">
 
@@ -219,7 +219,7 @@ Paste the link to what you made. Add one line on who it is for if you like. No s
 
 The plan opens on your next step, then lists the rest. Each step has one button that does the work: open Gmail, open X, open a submit page.
 
-![An example plan: the next step, Email your first buyer, with Open in Gmail](docs/images/app-plan.png)
+![The Find buyers tab of the example plan: the list of places where those buyers already talk, each with an Open button and a check box](docs/images/feature-2.png)
 
 <div align="right">
 
@@ -231,9 +231,9 @@ The plan opens on your next step, then lists the rest. Each step has one button 
 
 Emails open in Gmail or your mail app with the draft filled in, and a Day 7 follow-up. Posts open the box on X, Reddit and Hacker News. Then submit to the launch sites and directories.
 
-![Emails to send: two drafts with Open in Gmail, Mail app, Day 7 follow-up and Copy](docs/images/app-emails.png)
+![Emails to send: the first two of five drafts, each with Open in Gmail, Mail app, Day 7 follow-up and Copy](docs/images/feature-3.png)
 
-![Get listed: launch sites with a Submit button for each](docs/images/app-listed.png)
+<sub>Screenshots: the real page running locally on the example plan at `/example`. The banner and star images are illustrations built from those screenshots; the star and fork counts were read from GitHub when they were made.</sub>
 
 <div align="right">
 
