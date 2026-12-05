@@ -14,10 +14,12 @@ git clone https://github.com/flisk-sh/grow && cd grow && bun scripts/dev.mjs
 # prints: grow dev on http://localhost:8819
 ```
 
-**English** · [Official site](https://grow.flisk.si) · [Docs](#-documentation) · [API](#usage) · [Feedback][issues-link]
+**English** · [Official site](https://grow.flisk.si) · [Docs](#-documentation) · [API](#usage) · [Feedback][issues-link] · [Discord](https://discord.gg/qMu5Xn8Kaq) · [Sponsor](https://github.com/sponsors/flisk-sh)
 
 <!-- SHIELD GROUP -->
 
+[![Discord](https://img.shields.io/badge/discord-join-5865F2?labelColor=black&logo=discord&logoColor=white&style=flat-square)](https://discord.gg/qMu5Xn8Kaq)
+[![Sponsor](https://img.shields.io/badge/sponsor-flisk--sh-ea4aaa?labelColor=black&logo=githubsponsors&logoColor=white&style=flat-square)](https://github.com/sponsors/flisk-sh)
 [![Tests][ci-shield]][ci-link]
 [![License][license-shield]][license-link]
 [![Stars][stars-shield]][stars-link]
@@ -53,6 +55,7 @@ git clone https://github.com/flisk-sh/grow && cd grow && bun scripts/dev.mjs
 - [📖 Documentation](#-documentation)
 - [🗺 Roadmap](#-roadmap)
 - [🤝 Contributing](#-contributing)
+- [❤️ Sponsor](#️-sponsor)
 - [📝 License](#-license)
 
 <br/>
@@ -94,6 +97,10 @@ bun scripts/dev.mjs    # prints: grow dev on http://localhost:8819
 A good run ends with `grow dev on http://localhost:8819`. Open that address and paste a link. The page is up.
 
 The dev server runs the real Worker code. D1 runs on `bun:sqlite`. The model is a stand-in. It needs no key and spends no model budget.
+
+| [![Discord](https://img.shields.io/badge/discord-join-5865F2?labelColor=black&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/qMu5Xn8Kaq) | Join the Flisk Discord to ask a question, get help picking a task, or talk to other people running Flisk. |
+| :--- | :--- |
+| [![Sponsor](https://img.shields.io/badge/sponsor-flisk--sh-ea4aaa?labelColor=black&logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/flisk-sh) | Sponsors pay for the work behind Flisk: releases, the demo that must always run, and answers to your issues. |
 
 > [!IMPORTANT]
 >
@@ -295,6 +302,18 @@ Report bugs and ideas with the issue forms.
 <a href="https://github.com/flisk-sh/grow/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=flisk-sh/grow">
 </a>
+
+<div align="right">
+
+[![][back-to-top]](#readme-top)
+
+</div>
+
+## ❤️ Sponsor
+
+Sponsors pay for the work behind Flisk: releases, the demo that must always run, and answers to your issues. Sponsoring goes to the flisk-sh organization, and this repository shows the same Sponsor button on GitHub.
+
+[![Sponsor flisk-sh on GitHub](https://img.shields.io/badge/sponsor-flisk--sh%20on%20GitHub-ea4aaa?labelColor=black&logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/flisk-sh) [![Join the Flisk Discord](https://img.shields.io/badge/discord-join-5865F2?labelColor=black&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/qMu5Xn8Kaq)
 
 <div align="right">
 
