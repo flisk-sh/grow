@@ -86,3 +86,8 @@ body{overflow:hidden}
   .lang-pill>summary::after{content:"";position:absolute;inset:-2px 0}
 }
 .lang-pill>summary{position:relative}
+
+/* Focus rings (WCAG 1.4.11): the Astryx text field draws its focus ring in a light grey (about 1.4:1 on white).
+   A 2px ring in the text colour is 3:1 or more on the field in light and dark themes; the border stays as it was. */
+.astryx-text-input:focus-within{box-shadow:inset 0 0 0 2px currentColor}
+.cab-select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
