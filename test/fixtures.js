@@ -66,7 +66,8 @@ export function makeApp(vars = {}) {
 // The page script of /classic (the one that defines draw()), as text.
 export async function classicMainScript() {
   const html = await (await handle(new Request('https://grow.flisk.si/classic'), {})).text();
-  const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('function draw('));
+  // Split on the literal tags (no regexp over HTML): every piece after an opening <script> runs up to its closing tag.
+  const main = html.split('<script>').slice(1).map((part) => part.slice(0, part.indexOf('</script>'))).find((code) => code.includes('function draw('));
   expect(main).toBeDefined();
   return main;
 }
