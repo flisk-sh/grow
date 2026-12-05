@@ -158,7 +158,18 @@ export const factsText = (f) => !f ? '' : (f.name ? `\nProduct name: ${f.name}` 
 
 export async function readPage(url, fetchImpl) {
   try {
-    const r = await fetchImpl(url, { headers: { accept: 'text/html', 'user-agent': 'FliskGrow/1.0 (+https://grow.flisk.si)' }, redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    // Redirects are followed by hand so each hop gets the same check as the link itself: a public page that
+    // redirects to localhost or a private address is not read. One timeout covers all the hops.
+    const signal = AbortSignal.timeout(8000);
+    let next = url, r;
+    for (let hop = 0; ; hop++) {
+      r = await fetchImpl(next, { headers: { accept: 'text/html', 'user-agent': 'FliskGrow/1.0 (+https://grow.flisk.si)' }, redirect: 'manual', signal });
+      const to = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
+      if (!to) break;
+      if (hop >= 3) return null;
+      next = httpUrl(new URL(to, next).href);
+      if (!next) return null;
+    }
     if (!r.ok) return null;
     const html = (await r.text()).slice(0, 300_000);
     const title = str(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1], 160);

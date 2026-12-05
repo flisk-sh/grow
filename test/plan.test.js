@@ -51,6 +51,31 @@ describe('plan', () => {
     expect(p.body).toBe('Hello & welcome');
   });
 
+  test('readPage never follows a redirect to a private address (SSRF)', async () => {
+    // A public site that answers 302 to a loopback address: the page must not be read, and the loopback must not be asked.
+    const hits = [];
+    const net = async (u, init = {}) => {
+      hits.push(String(u));
+      if (String(u).startsWith('https://redir.example.test/')) {
+        if (init.redirect === 'follow') return net('http://127.0.0.1:9/secret', init); // what a plain fetch does
+        return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:9/secret' } });
+      }
+      return new Response('<title>secret</title>', { headers: { 'content-type': 'text/html' } });
+    };
+    expect(await readPage('https://redir.example.test/', net)).toBe(null);
+    expect(hits.some((h) => hostOf(h) === '127.0.0.1')).toBe(false);
+  });
+
+  test('readPage follows a redirect to another public page', async () => {
+    const net = async (u, init = {}) => {
+      if (!String(u).endsWith('/old')) return new Response('<title>New home</title><body>Hi there</body>', { headers: { 'content-type': 'text/html' } });
+      if (init.redirect === 'follow') return net('https://new.example.test/home', init); // what a plain fetch does
+      return new Response(null, { status: 301, headers: { location: 'https://new.example.test/home' } });
+    };
+    const p = await readPage('https://old.example.test/old', net);
+    expect(p.title).toBe('New home');
+  });
+
   test('links: kinds by host, twelve at most, no repeats, no main link', () => {
     expect(linkKind('https://github.com/acme/tool')).toBe('GitHub');
     expect(linkKind('https://twitter.com/acme')).toBe('X');
