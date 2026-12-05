@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cleanFollowers, cleanLinks, cleanPlan, httpUrl, linkKind, makePlan, parseJson, profileLinks, profileOf, readPage, soonNetwork, followersSystem } from '../src/plan.js';
-import { MODEL_PLAN, fakeFetch } from './fixtures.js';
+import { MODEL_PLAN, emailDrafts, fakeFetch } from './fixtures.js';
 
 describe('plan', () => {
   test('httpUrl keeps only http(s) links with a dot in the host', () => {
@@ -94,7 +94,7 @@ describe('plan', () => {
   });
 
   test('a thin email answer is asked once more and the new emails are merged', async () => {
-    const five = Array.from({ length: 5 }, (_, i) => ({ to: 'Role ' + i, subject: 'Subject ' + i, body: 'Hi,\nnote ' + i + '.\n[your name]' }));
+    const five = emailDrafts(5);
     let inferred = 0;
     const base = fakeFetch();
     const model = async (u, init) => {
