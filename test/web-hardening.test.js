@@ -44,6 +44,14 @@ describe('web/src regressions', () => {
     expect(src('logos.jsx')).not.toContain('replaceWith');
     expect(src('logos.jsx')).toContain('setFailed(true)');
   });
+  test('the GitHub star card closes on Escape, not only through its buttons', () => {
+    const app = src('App.jsx');
+    const start = app.indexOf('function StarAsk()');
+    const star = app.slice(start, app.indexOf('\n}\n', start));
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(star).toContain("document.addEventListener('keydown', onKey)");
+    expect(star).toMatch(/e\.key === 'Escape'\) close\(\)/);
+  });
   test('responses are checked after a safe json parse', () => {
     expect(src('App.jsx')).not.toMatch(/await r\.json\(\);/);
   });

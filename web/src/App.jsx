@@ -429,8 +429,15 @@ function StarAsk() {
     const t = setTimeout(() => setShow(true), 2000);
     return () => clearTimeout(t);
   }, []);
-  if (!show) return null;
   const close = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch { /* storage blocked */ } setShow(false); };
+  // Escape dismisses the card from anywhere on the page, so keyboard users never have to Tab to Later first.
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [show]);
+  if (!show) return null;
   return (
     <div className="star-ask" role="dialog" aria-label="Star Grow on GitHub">
       <div className="star-head">
