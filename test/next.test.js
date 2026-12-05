@@ -8,7 +8,7 @@ import { fakeCache, fakeFetch } from './fixtures.js';
 const setup = () => {
   const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
   const deps = { fetch: fakeFetch(), cache: fakeCache() };
-  return { get: (p) => handle(new Request('https://grow.flisk.si' + p), env, deps), post: (url) => handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.1' }, body: JSON.stringify({ url }) }), env, deps) };
+  return { get: (p) => handle(new Request('https://grow.flisk.si' + p), env, deps), post: (url) => handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '127.0.0.1' }, body: JSON.stringify({ url }) }), env, deps) };
 };
 
 describe('the Astryx pages', () => {

@@ -7,7 +7,7 @@ const setup = (vars = {}) => {
   const f = fakeFetch();
   const env = { DB: fakeD1(), INFERENCE_KEY: 'k', ...vars };
   const deps = { fetch: f, cache: fakeCache() };
-  const post = (url, ip = '1.1.1.1') => handle(planRequest(url, ip), env, deps);
+  const post = (url, ip = '127.0.0.1') => handle(planRequest(url, ip), env, deps);
   const get = (p) => handle(new Request('https://grow.flisk.si' + p), env, deps);
   return { f, env, post, get, modelCalls: () => f.calls.filter((c) => c.url.includes('inference')).length };
 };
@@ -81,7 +81,7 @@ describe('routes', () => {
   test('extra links make a new plan instead of the one made today, and feed Ranker', async () => {
     const s = setup();
     const a = await (await s.post('https://a.com/')).json();
-    const r = await handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.1' }, body: JSON.stringify({ url: 'https://a.com/', links: ['https://github.com/acme/tool', 'not a link'] }) }), s.env, { fetch: s.f, cache: fakeCache() });
+    const r = await handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '127.0.0.1' }, body: JSON.stringify({ url: 'https://a.com/', links: ['https://github.com/acme/tool', 'not a link'] }) }), s.env, { fetch: s.f, cache: fakeCache() });
     const b = await r.json();
     expect(b.reused).toBeUndefined();
     expect(b.id).not.toBe(a.id);
@@ -118,7 +118,7 @@ describe('routes', () => {
     const f = fakeFetch({ model: { ...MODEL_PLAN, emails: five } });
     const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
     const post = (ip) => handle(planRequest('https://a.com/', ip), env, { fetch: f, cache: fakeCache() });
-    const a = await (await post('1.1.1.1')).json();
+    const a = await (await post('127.0.0.1')).json();
     const b = await (await post('2.2.2.2')).json();
     expect(b.id).toBe(a.id);
     expect(b.reused).toBe(true);

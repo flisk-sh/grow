@@ -5,7 +5,7 @@ import { briefLine, cleanBrief, signEmails } from '../src/plan.js';
 import { fakeD1 } from './fake-d1.js';
 import { fakeCache, fakeFetch } from './fixtures.js';
 
-const req = (path, body, ip = '1.1.1.1') => new Request('https://grow.flisk.si' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify(body) } : {});
+const req = (path, body, ip = '127.0.0.1') => new Request('https://grow.flisk.si' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify(body) } : {});
 
 describe('questions before the plan', () => {
   test('cleanBrief keeps only who, price and name, cut to size; empty answers give null', () => {

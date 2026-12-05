@@ -35,4 +35,4 @@ export function fakeCache() {
 export const emailDrafts = (n) => Array.from({ length: n }, (_, i) => ({ to: 'Role ' + i, subject: 'Subject ' + i, body: 'Hi,\nnote ' + i + '.\n[your name]' }));
 
 // A POST /api/plan request for a link, from one visitor address.
-export const planRequest = (url, ip = '1.1.1.1') => new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ url }) });
+export const planRequest = (url, ip = '127.0.0.1') => new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ url }) });
