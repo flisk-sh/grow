@@ -66,7 +66,7 @@ describe('pressing the button again after a weaker plan', () => {
   test('a plan made without reading the page is not reused', async () => {
     const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
     const f = fakeFetch({ model: { ...MODEL_PLAN, emails: emails(5) } });
-    const noPage = async (u, init) => (String(u).startsWith('https://a.com') ? new Response('nope', { status: 403 }) : f(u, init));
+    const noPage = async (u, init) => (new URL(String(u)).hostname === 'a.com' ? new Response('nope', { status: 403 }) : f(u, init));
     const a = await (await post(env, { fetch: noPage, cache: fakeCache() }, '1.1.1.1')).json();
     expect(a.plan.pageRead).toBe(false);
     const b = await (await post(env, { fetch: f, cache: fakeCache() }, '1.1.1.1')).json();

@@ -3,13 +3,20 @@
 // the three things a visitor needs — the shell and its bundle load, the API answers, and the plan has its parts.
 // The target is picked from a fixed list, never built from the argument, so a typo or a hostile argument cannot
 // aim this script (and the plan it creates) at another host.
-const TARGETS = { 'https://grow.flisk.si': 'https://grow.flisk.si', 'http://localhost:8787': 'http://localhost:8787', 'http://127.0.0.1:8787': 'http://127.0.0.1:8787' };
-const asked = (process.argv[2] || 'https://grow.flisk.si').replace(/\/+$/, '');
-const base = Object.hasOwn(TARGETS, asked) ? TARGETS[asked] : null;
-// One line, printable characters only: nothing from the network or the command line can forge a log line.
-const clean = (v) => String(v).replace(/[^\x20-\x7e]+/g, ' ').slice(0, 300);
+// The target is chosen by a switch that returns literals, so nothing from the command line reaches a request.
+const targetFor = (name) => {
+  switch (name) {
+    case 'https://grow.flisk.si': return 'https://grow.flisk.si';
+    case 'http://localhost:8787': return 'http://localhost:8787';
+    case 'http://127.0.0.1:8787': return 'http://127.0.0.1:8787';
+    default: return null;
+  }
+};
+const base = targetFor((process.argv[2] || 'https://grow.flisk.si').replace(/\/+$/, ''));
+// One line only: control characters and line breaks in anything logged are replaced.
+const clean = (v) => String(v).replace(/[\r\n\t\u0000-\u001f\u007f]/g, ' ').slice(0, 300);
 const fail = (m) => { console.error('FAIL', clean(m)); process.exit(1); };
-if (!base) fail(`unknown target, use one of: ${Object.keys(TARGETS).join(', ')}`);
+if (!base) fail('unknown target, use https://grow.flisk.si, http://localhost:8787 or http://127.0.0.1:8787');
 
 const home = await fetch(base + '/');
 const homeHtml = await home.text();
@@ -21,12 +28,12 @@ if (!asset.ok) fail(`app bundle ${asset.status}`);
 
 const r = await fetch(base + '/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://citable.flisk.si/' }) });
 const j = await r.json().catch(() => ({}));
-if (r.status !== 200 || !j.id) fail(`POST /api/plan ${r.status} ${JSON.stringify(j)}`);
+if (r.status !== 200 || !j.id) fail(`POST /api/plan ${r.status}`);
 // The id comes from the response: only the shape the Worker makes goes into a URL.
-const id = /^[0-9a-f]{12}$/.exec(String(j.id))?.[0];
-if (!id) fail(`plan id has an unexpected shape: ${j.id}`);
+if (!/^[0-9a-f]{12}$/.test(String(j.id))) fail('plan id has an unexpected shape');
+const id = encodeURIComponent(String(j.id));
 const saved = await fetch(`${base}/api/plan/${id}`);
-if (!saved.ok) fail(`GET /api/plan/${id} ${saved.status}`);
+if (!saved.ok) fail(`GET plan ${saved.status}`);
 const plan = (await saved.json()).plan || {};
 for (const k of ['product', 'buyers', 'places', 'emails', 'check']) if (!plan[k] || (Array.isArray(plan[k]) && !plan[k].length)) fail(`plan has no ${k}`);
 const page = await (await fetch(`${base}/p/${id}`)).text();
