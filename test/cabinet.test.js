@@ -20,6 +20,14 @@ const byText = (a, b) => a.localeCompare(b);
 const deps = { fetch: fakeFetch, cache: null };
 const session = (e) => sessionCookie(e, deps);
 const call = (e, cookie, path, body) => apiCall(e, cookie, path, body, deps);
+// The HMAC the server puts on a token, made here so a test can issue a token with any issued-at time.
+const macOf = async (secret, value) => {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value)));
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+// A cookie for `id` issued at unix time `iat` (seconds), signed with the test secret.
+const forged = async (secret, id, iat) => `grow_s=${encodeURIComponent(`${id}.${iat}.${await macOf(secret, `${id}.${iat}`)}`)}`;
 
 describe('listen', () => {
   test('merges sources, drops old posts, newest first, strips HTML', async () => {
@@ -117,6 +125,25 @@ describe('cabinet', () => {
     const r = await handle(new Request(`${O}/me`), e, deps);
     const set = r.headers.get('set-cookie');
     expect(set).toContain('Max-Age=2592000');
+  });
+  test('a cookie is refused once it is 30 days old by its issued-at time, and a fresh one works', async () => {
+    const e = env();
+    const day = 86400;
+    const nowS = Math.floor(Date.now() / 1000);
+    const fresh = await session(e);
+    expect(fresh.split('.').length).toBe(3); // grow_s=<id>.<iat>.<mac>
+    expect((await call(e, fresh, '/api/me')).status).toBe(200);
+    const old = await forged('test-secret', 'a_abc', nowS - 30 * day - 60);
+    expect((await call(e, old, '/api/me')).status).toBe(401);
+    const justInside = await forged('test-secret', 'a_abc', nowS - 29 * day);
+    expect((await call(e, justInside, '/api/me')).status).toBe(200);
+    const future = await forged('test-secret', 'a_abc', nowS + 3600);
+    expect((await call(e, future, '/api/me')).status).toBe(401);
+  });
+  test('a legacy cookie with no issued-at still works (until its own browser expiry)', async () => {
+    const e = env();
+    const legacy = `grow_s=${encodeURIComponent('a_abc.' + await macOf('test-secret', 'a_abc'))}`;
+    expect((await call(e, legacy, '/api/me')).status).toBe(200);
   });
   test('a forged cookie and a cross-site write are refused', async () => {
     const e = env();

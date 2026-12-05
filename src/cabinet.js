@@ -29,14 +29,28 @@ async function sign(secret, value) {
 const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(name + '='))?.slice(name.length + 1) || '';
 const setCookie = (name, v, maxAge) => `${name}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
+// A token is "<id>.<iat>.<mac>": iat is the issue time in seconds and the mac covers both. Tokens from before iat
+// existed are "<id>.<mac>"; they are still accepted, and expire with their browser cookie (issued a year ahead).
 export async function userId(req, env) {
   let raw = '';
   try { raw = decodeURIComponent(cookieOf(req, COOKIE)); } catch { return ''; } // a malformed %-escape is no session
-  const [id, mac] = raw.split('.');
-  if (!id || !mac || !env.SESSION_SECRET) return '';
-  return mac === await sign(env.SESSION_SECRET, id) ? id : '';
+  const parts = raw.split('.');
+  if (!env.SESSION_SECRET) return '';
+  if (parts.length === 2) {
+    const [id, mac] = parts;
+    return id && mac === await sign(env.SESSION_SECRET, id) ? id : '';
+  }
+  if (parts.length !== 3) return '';
+  const [id, iat, mac] = parts;
+  if (!id || !/^\d+$/.test(iat)) return '';
+  const age = Date.now() - Number(iat) * 1000;
+  if (age > MAX_AGE_S * 1000 || age < -60e3) return ''; // too old, or issued in the future beyond a minute of clock skew
+  return mac === await sign(env.SESSION_SECRET, `${id}.${iat}`) ? id : '';
 }
-async function sessionCookie(env, id) { return setCookie(COOKIE, encodeURIComponent(`${id}.${await sign(env.SESSION_SECRET, id)}`), MAX_AGE_S); }
+async function sessionCookie(env, id) {
+  const iat = Math.floor(Date.now() / 1000);
+  return setCookie(COOKIE, encodeURIComponent(`${id}.${iat}.${await sign(env.SESSION_SECRET, `${id}.${iat}`)}`), MAX_AGE_S);
+}
 
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 const signInReady = (env) => Boolean((env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) || (env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET));
