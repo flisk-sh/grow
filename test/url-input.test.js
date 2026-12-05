@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { NEXT_JS } from '../src/next-app.generated.js';
+import { NEXT_JS } from '../src/vendor/next-app.generated.js';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../web/src/App.jsx', import.meta.url), 'utf8');

@@ -91,7 +91,7 @@
   },
   "sonar_patterns": {
     "baseline": {
-      "src/next-app.generated.js": 1
+      "src/vendor/next-app.generated.js": 1
     }
   }
 }

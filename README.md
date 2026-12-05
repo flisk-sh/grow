@@ -81,7 +81,7 @@ A plan is kept for 30 days at `/p/<id>`. The same link gets the same plan for 24
 
 ### Prerequisites
 
-- **Bun.** Runs the tests, the local server and the Worker deploy (`bunx wrangler@4`).
+- **Bun.** Runs the tests, the local server and the Worker deploy (`bunx wrangler@4.171.0`).
 - **Node.js 20 or newer.** Set in `engines` in `package.json`.
 - **Cloudflare account.** Only to deploy. Local runs need none.
 
@@ -149,13 +149,13 @@ Grow is a Cloudflare Worker (`flisk-grow`). It uses D1 (`flisk-grow`) and servic
 Deploy:
 
 ```sh
-bunx wrangler@4 d1 create flisk-grow          # once; put the id in wrangler.toml
-bunx wrangler@4 d1 execute flisk-grow --remote --file schema.sql
-bunx wrangler@4 secret put INFERENCE_KEY      # a key from inference.flisk.si
-bunx wrangler@4 deploy
+bunx wrangler@4.171.0 d1 create flisk-grow          # once; put the id in wrangler.toml
+bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql
+bunx wrangler@4.171.0 secret put INFERENCE_KEY      # a key from inference.flisk.si
+bunx wrangler@4.171.0 deploy
 ```
 
-The cabinet uses the same schema: `bunx wrangler@4 d1 execute flisk-grow --remote --file schema.sql`.
+The cabinet uses the same schema: `bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql`.
 
 ### Examples
 
@@ -263,8 +263,8 @@ Emails open in Gmail or your mail app with the draft filled in, and a Day 7 foll
 ## 🧭 How it works
 
 - **Worker.** `src/index.js` serves the pages and the API. Plans live in D1. The model is reached through the `INFERENCE` service binding (inference.flisk.si), and the AI search check through `CITABLE`.
-- **The Astryx look (`/next`).** `/next`, `/next/example` and `/next/p/<id>` draw the plan pages with Astryx, Meta's design system, under the Flisk bar. The app is in `web/` (React). After you change it, run `cd web && bun install && bun run build`. That writes `src/next-app.generated.js`. The file is committed, so a deploy needs no build step. The Worker serves the built files at `/_app/`. No sign-in is asked except when a person presses Save. The classic page at `/` and `/p/<id>` is unchanged.
-- **Git hooks.** `bun install` (or `bun run prepare`) turns on the hooks in `.githooks/`. Pre-commit checks syntax and runs `bun test`. Commit-msg needs a sign-off. Pre-push builds the Worker with `wrangler deploy --dry-run`.
+- **The Astryx look (`/next`).** `/next`, `/next/example` and `/next/p/<id>` draw the plan pages with Astryx, Meta's design system, under the Flisk bar. The app is in `web/` (React). After you change it, run `cd web && bun install && bun run build`. That writes `src/vendor/next-app.generated.js`. The file is committed, so a deploy needs no build step. The Worker serves the built files at `/_app/`. No sign-in is asked except when a person presses Save. The classic page at `/` and `/p/<id>` is unchanged.
+- **Git hooks.** `bun install` (or `bun run prepare`) turns on the hooks in `.githooks/`. Pre-commit checks syntax and runs `bun test`. Commit-msg needs a sign-off. Pre-push builds the Worker with `wrangler deploy --dry-run` (wrangler pinned to 4.171.0).
 
 <div align="right">
 
