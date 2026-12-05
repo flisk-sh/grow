@@ -78,7 +78,8 @@
   },
   "reasons": {
     "risk-history": "src/links.js is the plan's link cleaner and has had 3 fix commits in 3 changes in two weeks (score 77 of 100), each fixing a real bad link a live plan showed. The threshold is 80 so a fix with a test can merge, and the file stays in the report. Revisit on 2026-12-29.",
-    "report": "A guard is report only where it had findings on the day this file was written, where it needs a declaration (five-second-test, click-map, input-in-viewport, north-star, product-brief, ice-score) this repo has not made yet, or where it landed after the pinned GEL version. Promote one to block when its findings are zero and CI should hold that line."
+    "report": "A guard is report only where it had findings on the day this file was written, where it needs a declaration (five-second-test, click-map, input-in-viewport, north-star, product-brief, ice-score) this repo has not made yet, or where it landed after the pinned GEL version. Promote one to block when its findings are zero and CI should hold that line.",
+    "sonar-patterns": "src/next-app.generated.js is the minified web bundle; its one bare .sort() is inside a bundled dependency (the same line as before this change), not our code. Remove this entry when the dependency stops calling .sort() without a compare function."
   },
   "next_cta": {
     "rendered": {
@@ -117,6 +118,11 @@
       "answer": "right after launching, before sending the first emails",
       "metric": "visits per visitor",
       "target": 3
+    }
+  },
+  "sonar_patterns": {
+    "baseline": {
+      "src/next-app.generated.js": 1
     }
   }
 }

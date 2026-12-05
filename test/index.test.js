@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { fakeCache, fakeFetch } from './fixtures.js';
+import { MODEL_PLAN, fakeCache, fakeFetch } from './fixtures.js';
 
 const setup = (vars = {}) => {
   const f = fakeFetch();
@@ -113,13 +113,16 @@ describe('routes', () => {
     }
   });
 
-  test('the same link within a day reuses the plan', async () => {
-    const s = setup();
-    const a = await (await s.post('https://a.com/')).json();
-    const b = await (await s.post('https://a.com/', '2.2.2.2')).json();
+  test('the same link within a day reuses a complete plan', async () => {
+    const five = Array.from({ length: 5 }, (_, i) => ({ to: 'Role ' + i, subject: 'Subject ' + i, body: 'Hi,\nnote ' + i + '.\n[your name]' }));
+    const f = fakeFetch({ model: { ...MODEL_PLAN, emails: five } });
+    const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
+    const post = (ip) => handle(new Request('https://grow.flisk.si/api/plan', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ url: 'https://a.com/' }) }), env, { fetch: f, cache: fakeCache() });
+    const a = await (await post('1.1.1.1')).json();
+    const b = await (await post('2.2.2.2')).json();
     expect(b.id).toBe(a.id);
     expect(b.reused).toBe(true);
-    expect(s.modelCalls()).toBe(4); // three parts asked together, plus one retry because the test model gives 1 email
+    expect(f.calls.filter((c) => c.url.includes('inference')).length).toBe(3); // three parts asked together, no retry for five emails
   });
 
   test('a visitor gets PLANS_PER_VISITOR plans a day', async () => {

@@ -184,12 +184,13 @@ async function route(req, env, deps = {}) {
 
     const about = String(body?.about ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 300);
     // The same link within a day gets the plan already made: no second model call (unless the owner added a line).
-    // A saved general guide is never reused: pressing again should try for a plan written for the page.
+    // A saved general guide, a plan with thin emails and a plan made without reading the page are never reused:
+    // the banners tell the maker to press again, and that has to start a fresh attempt.
     // Extra links (GitHub, X, docs ...) from the links bar: they make a new plan that reads them too.
     const links = profileOf(link) ? [] : cleanLinks(body?.links, link);
     // Who it is for, the price, the maker's name: asked before the plan, each optional.
     const brief = profileOf(link) ? null : cleanBrief(body?.brief);
-    const known = about || links.length || brief ? null : await env.DB.prepare("SELECT id, data, created FROM plans WHERE url = ? AND created > ? AND data NOT LIKE '%\"generic\":true%' ORDER BY created DESC LIMIT 1").bind(link, Date.now() - DAY_MS).first();
+    const known = about || links.length || brief ? null : await env.DB.prepare("SELECT id, data, created FROM plans WHERE url = ? AND created > ? AND data NOT LIKE '%\"generic\":true%' AND data NOT LIKE '%\"thinEmails\":true%' AND data NOT LIKE '%\"pageRead\":false%' ORDER BY created DESC LIMIT 1").bind(link, Date.now() - DAY_MS).first();
     if (known) return json(200, { id: known.id, created: known.created, plan: JSON.parse(known.data), reused: true });
 
     const perVisitor = Number(env.PLANS_PER_VISITOR) || 3;

@@ -470,6 +470,7 @@ ${RULES}`;
 }
 
 // The whole plan. `model` and `citable` are fetch-like functions (service bindings in production).
+const EMAIL_TARGET = 5;
 export async function makePlan(url, opts) {
   const out = await makePlanFor(url, opts);
   for (const p of [out.plan, out.fallback]) if (p && p.kind !== 'followers') p.links = out.links || [];
@@ -534,8 +535,9 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   if (!plan) return { error: 'model', message: 'the model did not give a usable plan' };
   // The page promises five emails. A thin answer gets one more ask for the missing ones, never a loop:
   // a maker who is shown "1 email" after "5 email drafts" thinks the plan failed.
+  // The ask and the banner use one number, so no draft count between two and four slips through unannounced.
   let thinEmails = false;
-  if (plan.emails.length < 3) {
+  if (plan.emails.length < EMAIL_TARGET) {
     try {
       const again = await ask(SYSTEM_EMAILS);
       const j = again.ok ? await again.json().catch(() => null) : null;
@@ -545,11 +547,11 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
         for (const e of got.emails) {
           const k = e.subject.toLowerCase();
           if (!seen.has(k)) { seen.add(k); plan.emails.push(e); }
-          if (plan.emails.length >= 5) break;
+          if (plan.emails.length >= EMAIL_TARGET) break;
         }
       }
     } catch { /* keep the emails we have */ }
-    if (plan.emails.length < 3) thinEmails = true;
+    if (plan.emails.length < EMAIL_TARGET) thinEmails = true;
   }
   // A made-up address that does not open loses its link; an email that pointed there gets another place.
   await checkPlaceLinks(plan.places, fetchImpl);
