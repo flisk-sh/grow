@@ -2,7 +2,7 @@
 // a signup, upvotes, or nothing yet). Stored per plan item, read back only as counts per kind of item, so we learn
 // which suggestions are bad (a wrong subreddit) and which channels bring replies. No IP or cookie is stored.
 const VALUES = new Set(['up', 'down', 'reply', 'signup', 'upvotes', 'nothing']);
-const KIND = /^(mail|post|place|promo|list|fix|tool)(\d{1,2})$/;
+const KIND = /^(mail|post|place|promo|list|fix|tool|plan)(\d{1,2})$/;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const today = () => new Date().toISOString().slice(0, 10);
 

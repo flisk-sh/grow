@@ -38,12 +38,12 @@ describe('questions before the plan', () => {
 describe('feedback per item', () => {
   test('stores thumbs and results, answers counts only, refuses bad input', async () => {
     const env = { DB: fakeD1() };
-    for (const [item, value] of [['post1', 'down'], ['post2', 'down'], ['mail0', 'up'], ['mail0', 'reply']]) expect((await handle(req('/api/feedback', { plan: 'abcdefabcdef', item, value }), env)).status).toBe(200);
+    for (const [item, value] of [['post1', 'down'], ['post2', 'down'], ['mail0', 'up'], ['mail0', 'reply'], ['plan0', 'up']]) expect((await handle(req('/api/feedback', { plan: 'abcdefabcdef', item, value }), env)).status).toBe(200);
     expect((await handle(req('/api/feedback', { plan: 'abcdefabcdef', item: 'mail0', value: 'love' }), env)).status).toBe(400);
     expect((await handle(req('/api/feedback', { plan: 'nope', item: 'mail0', value: 'up' }), env)).status).toBe(400);
     expect((await handle(req('/api/feedback', { plan: 'abcdefabcdef', item: 'admin1', value: 'up' }), env)).status).toBe(400);
     const j = await (await handle(req('/api/feedback'), env)).json();
-    expect(j.kinds).toEqual({ mail: { up: 1, reply: 1 }, post: { down: 2 } });
+    expect(j.kinds).toEqual({ mail: { up: 1, reply: 1 }, plan: { up: 1 }, post: { down: 2 } });
     expect(JSON.stringify(j)).not.toContain('abcdefabcdef');
   });
 
