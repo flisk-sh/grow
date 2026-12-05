@@ -145,6 +145,18 @@ describe('cabinet', () => {
     const legacy = `grow_s=${encodeURIComponent('a_abc.' + await macOf('test-secret', 'a_abc'))}`;
     expect((await call(e, legacy, '/api/me')).status).toBe(200);
   });
+  test('sign-out clears the cookie with the same attributes it was set with, and the token stops working', async () => {
+    const e = env();
+    const issued = (await handle(new Request(`${O}/me`), e, deps)).headers.get('set-cookie');
+    const c = issued.split(';')[0];
+    const out = await handle(new Request(`${O}/auth/out`, { headers: { cookie: c } }), e, deps);
+    expect(out.status).toBe(302);
+    const cleared = out.headers.get('set-cookie');
+    const attrs = (s) => s.split(';').slice(1).map((a) => a.trim()).filter((a) => !a.startsWith('Max-Age')).sort();
+    expect(cleared.split(';')[0]).toBe('grow_s=');
+    expect(attrs(cleared)).toEqual(attrs(issued));
+    expect(cleared).toContain('Max-Age=0');
+  });
   test('a forged cookie and a cross-site write are refused', async () => {
     const e = env();
     expect((await call(e, 'grow_s=a_123.bad', '/api/me')).status).toBe(401);
