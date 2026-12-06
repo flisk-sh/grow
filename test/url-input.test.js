@@ -18,3 +18,11 @@ describe('home URL input', () => {
     expect(app).toContain('placeholder={hint}');
   });
 });
+
+describe('making a plan', () => {
+  test('the home page gives up after 120 seconds instead of showing "Making your plan" forever', () => {
+    expect(app).toContain("signal: AbortSignal.timeout(120000)");
+    expect(app).toMatch(/x\.name === 'TimeoutError'/);
+    expect(NEXT_JS).toContain('TimeoutError');
+  });
+});

@@ -355,10 +355,10 @@ function Home({onPlan}) {
     const u = withScheme(url); if (!/^https?:\/\/[^\s/]+\.[^\s/]{2,}/i.test(u)) { setErr(t('badLink')); return; }
     setRecent(saveRecent(u)); setBusy(true);
     try {
-      const r = await fetch('/api/plan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({url: u, about: about.trim() || undefined})});
+      const r = await fetch('/api/plan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({url: u, about: about.trim() || undefined}), signal: AbortSignal.timeout(120000)});
       const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || t('wrong'));
       onPlan(j.id || '', j.plan);
-    } catch (x) { setErr(x.message); setBusy(false); }
+    } catch (x) { setErr(x.name === 'TimeoutError' || x.name === 'AbortError' ? t('wrong') : x.message); setBusy(false); }
   };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setUrl(t.trim()); } catch { toast(t('pasteHint')); } };
   return (
