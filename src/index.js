@@ -5,7 +5,7 @@ import { feedback } from './feedback.js';
 import { EXAMPLE } from './example.js';
 import { page } from './page.js';
 import { LANGS, SITE, splitLang } from './i18n.js';
-import { nextAsset, nextPage } from './next.js';
+import { nextAsset, nextPage, notFoundPage } from './next.js';
 import { cabinet } from './cabinet.js';
 import { clicks } from './clicks.js';
 import { withSecurityHeaders } from './security-headers.js';
@@ -16,7 +16,7 @@ const DAY_MS = 864e5;
 // Static crawler files: a day of browser/CDN caching saves a Worker invocation on every crawl.
 const STATIC_CACHE = 'public, max-age=86400';
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', ...extra } });
-const html = (body, extra = {}) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://flisk.si; font-src https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si", ...extra } });
+const html = (body, extra = {}, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://flisk.si; font-src https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si", ...extra } });
 // The Astryx page serves its own script, styles and fonts, so font-src allows 'self'.
 const nextHtml = (body, extra = {}) => html(body, { ...extra, 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://flisk.si https://ranker.flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si" });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -260,6 +260,9 @@ async function route(req, env, deps = {}) {
   }
 
   if (path.startsWith('/api/')) return json(404, { error: 'not found' });
+  if (req.method === 'GET' && path !== '/api' && !path.startsWith('/_app/')) {
+    return html(notFoundPage(splitLang(path).lang), { 'x-robots-tag': 'noindex, nofollow' }, 404);
+  }
   return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
 }
 

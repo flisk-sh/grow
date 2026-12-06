@@ -4,6 +4,8 @@
 import { SHELL, SITE, hreflangLinks, prefixOf } from './i18n.js';
 import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './vendor/next-app.generated.js';
 
+const THEME_COLORS = '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">';
+const ICONS = '<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
 const YEAR = 'public, max-age=31536000, immutable';
 const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN' };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -30,11 +32,11 @@ export function nextPage({ planId = '', prefill = '', share = null, index = fals
   const home = !planId && !share && !bare;
   const canonical = SITE + (home && lang !== 'en' ? prefixOf(lang) + '/' : '/');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+${THEME_COLORS}
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${OG_LOCALE[lang] ? `<meta property="og:locale" content="${OG_LOCALE[lang]}">` : ''}<meta name="twitter:card" content="summary">
 ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="canonical" href="${canonical}">${index && home ? hreflangLinks() : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${ICONS}
 <link rel="stylesheet" href="${NEXT_CSS_PATH}">
 <script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="${esc(S.barText)}" defer></script>
@@ -42,4 +44,21 @@ ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="can
 <script>window.__BOOT__=${boot};</script>
 <script type="module" src="${NEXT_JS_PATH}"></script>
 </body></html>`;
+}
+
+// A recovery page shares the Grow identity without booting the plan editor.
+export function notFoundPage(lang) {
+  const S = SHELL[lang];
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${THEME_COLORS}<title>${esc(S.missingPage)} · Flisk Grow</title><meta name="robots" content="noindex, nofollow">${ICONS}
+<style>
+:root{color-scheme:light dark;font:100%/1.5 system-ui,sans-serif}
+body{margin:0;background:light-dark(#fff,#0b0b0c);color:light-dark(#181818,#f4f4f5)}
+main{max-width:34rem;margin:clamp(3rem,12vh,9rem) auto 0;padding:0 1.5rem 2rem}
+h1{margin:.5rem 0;font-size:clamp(2rem,8vw,3rem);line-height:1.2}
+a{color:light-dark(#126136,#7be4a3);display:inline-block;padding:.6rem 0;text-underline-offset:.19em}
+a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+</style></head><body><main><img src="/icon.svg" width="40" height="40" alt="">
+<h1>${esc(S.missingPage)}</h1><p>${esc(S.missingPageDesc)}</p>
+<a href="${prefixOf(lang)}/">${esc(S.homeLink)}</a></main></body></html>`;
 }
