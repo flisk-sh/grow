@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- The share card. Render: rsvg-convert docs/og.svg, then base64 it into src/og-image.js. -->
+  <rect width="1200" height="630" fill="#0b0b0d"/>
+  <g transform="translate(80 72) scale(1.5)" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="square">
+    <path d="M4 36 L18 22 L26 30 L40 12"/><path d="M30 10 H42 V22"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="164" y="118" font-size="36" font-weight="700" fill="#ececf1">Flisk Grow</text>
+    <text x="80" y="300" font-size="92" font-weight="700" fill="#ececf1">Find your first</text>
+    <text x="80" y="404" font-size="92" font-weight="700" fill="#22c55e">customers</text>
+    <text x="80" y="492" font-size="34" fill="#c4c4cc">Who would buy it, where they are, and what to send them.</text>
+    <text x="80" y="566" font-size="28" fill="#8a8a94">Free, no sign-in · grow.flisk.si</text>
+  </g>
+</svg>

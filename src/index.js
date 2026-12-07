@@ -10,6 +10,7 @@ import { cabinet } from './cabinet.js';
 import { clicks } from './clicks.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { TOUCH_ICON_PNG } from './touch-icon.js';
+import { OG_IMAGE_PNG } from './og-image.js';
 import { sendTrace, traced } from './trace.js';
 
 const DAY_MS = 864e5;
@@ -85,6 +86,7 @@ async function route(req, env, deps = {}) {
   if (path === '/llms.txt') return new Response(LLMS, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (path === '/icon.svg' || path === '/favicon.ico') return new Response(ICON, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
   if (path === '/apple-touch-icon.png') return new Response(TOUCH_ICON_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+  if (path === '/og.png') return new Response(OG_IMAGE_PNG, { headers: { 'content-type': 'image/png', 'cache-control': STATIC_CACHE } });
   if (path === '/health') return json(200, { ok: true });
   // A company's logo, fetched once and cached, so visitors' browsers only talk to grow.flisk.si.
   const lm = /^\/logo\/([a-z0-9.-]{3,80})$/.exec(path);
