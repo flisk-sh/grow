@@ -5,6 +5,9 @@ export const SITE = 'https://grow.flisk.si';
 
 export const SHELL = {
   en: {
+    missingPage: 'Page not found',
+    missingPageDesc: 'This page may have moved, or the address may be incorrect.',
+    homeLink: 'Go to Flisk Grow',
     title: 'Flisk Grow: find your first customers',
     desc: 'Who would buy it, where they are, and what to send them. Free, no sign-in.',
     heading: 'Find your first customers.',
@@ -17,6 +20,9 @@ export const SHELL = {
     barText: 'Find your first customers with a plan made from your link.',
   },
   lv: {
+    missingPage: 'Lapa nav atrasta',
+    missingPageDesc: 'Iespējams, lapa ir pārvietota vai adrese ir nepareiza.',
+    homeLink: 'Uz Flisk Grow sākumlapu',
     title: 'Flisk Grow: atrodi savus pirmos klientus',
     desc: 'Kas to pirks, kur viņi ir un ko viņiem nosūtīt. Bez maksas, bez reģistrēšanās.',
     heading: 'Atrodi savus pirmos klientus.',
@@ -29,6 +35,9 @@ export const SHELL = {
     barText: 'Atrodi savus pirmos klientus ar plānu, kas veidots no tavas saites.',
   },
   hi: {
+    missingPage: 'पेज नहीं मिला',
+    missingPageDesc: 'हो सकता है कि पेज का पता बदल गया हो या दिया गया पता गलत हो।',
+    homeLink: 'Flisk Grow के होम पेज पर जाएँ',
     title: 'Flisk Grow: अपने पहले ग्राहक खोजें',
     desc: 'कौन खरीदेगा, वे कहाँ हैं और उन्हें क्या भेजना है। मुफ़्त, साइन-इन की ज़रूरत नहीं।',
     heading: 'अपने पहले ग्राहक खोजें।',
