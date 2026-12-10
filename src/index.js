@@ -28,7 +28,7 @@ const homeUrl = (l) => SITE + (l === 'en' ? '/' : `/${l}/`);
 const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
   + LANGS.map((l) => `<url><loc>${homeUrl(l)}</loc>${LANGS.map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${homeUrl(a)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/></url>`).join('')
   + '</urlset>';
-const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nAllow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
+const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nDisallow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/grow/security/advisories/new
 Expires: 2028-06-01T00:00:00Z
 Preferred-Languages: en
