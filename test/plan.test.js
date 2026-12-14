@@ -84,7 +84,7 @@ describe('plan', () => {
     expect(cleanLinks(Array.from({ length: 20 }, (_, i) => 'https://s' + i + '.com/'))).toHaveLength(12);
     expect(cleanLinks('https://a.com/')).toEqual([]);
     expect(cleanLinks(['https://www.producthunt.com/products/flisk?embed=true&utm_source=badge-featured&utm_medium=badge', 'https://www.youtube.com/watch?v=abc&si=x', 'https://x.com/acme?s=20'])).toEqual(['https://www.producthunt.com/products/flisk', 'https://www.youtube.com/watch?v=abc', 'https://x.com/acme']);
-    expect(cleanLinks(['https://github.com/flisk-sh/flisk/blob/main/LICENSE', 'https://github.com/flisk-sh/flisk', 'https://github.com/features'])).toEqual(['https://github.com/flisk-sh/flisk', 'https://github.com/features']);
+    expect(cleanLinks(['https://github.com/flisk-sh/flisk-cli/blob/main/LICENSE', 'https://github.com/flisk-sh/flisk-cli', 'https://github.com/features'])).toEqual(['https://github.com/flisk-sh/flisk-cli', 'https://github.com/features']);
   });
 
   test('a page gives its profile links, not share buttons', () => {
@@ -94,9 +94,9 @@ describe('plan', () => {
 
   test('links to adopters and contributors in the page body are not the maker\'s', () => {
     const html = '<nav><a href="https://discord.gg/qMu5Xn8Kaq">chat</a></nav><a href="https://github.com/AK-Lmn">contributor</a>'
-      + '<a href="https://www.linkedin.com/company/lekast/">adopter</a><a href="https://github.com/flisk-sh/flisk/blob/main/LICENSE">license</a>'
+      + '<a href="https://www.linkedin.com/company/lekast/">adopter</a><a href="https://github.com/flisk-sh/flisk-cli/blob/main/LICENSE">license</a>'
       + '<footer><a href="https://x.com/someone">x</a></footer>';
-    expect(profileLinks(html, 'https://flisk.sh/')).toEqual(['https://discord.gg/qMu5Xn8Kaq', 'https://github.com/flisk-sh/flisk', 'https://x.com/someone']);
+    expect(profileLinks(html, 'https://flisk.sh/')).toEqual(['https://discord.gg/qMu5Xn8Kaq', 'https://github.com/flisk-sh/flisk-cli', 'https://x.com/someone']);
   });
 
   test('makePlan reads the maker\'s links and keeps them in the plan', async () => {
