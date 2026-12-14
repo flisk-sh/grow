@@ -103,9 +103,9 @@ describe('site facts', () => {
 
 describe("the maker's own pages", () => {
   // Plan 81a159f1614e for flisk.sh listed Flisk's own GitHub, Discord, npm and Product Hunt pages as places to find buyers.
-  const own = ['https://flisk.sh/', 'https://github.com/flisk-sh/flisk', 'https://discord.gg/qMu5Xn8Kaq', 'https://www.npmjs.com/package/@flisk-sh/flisk', 'https://www.producthunt.com/products/flisk'];
+  const own = ['https://flisk.sh/', 'https://github.com/flisk-sh/flisk-cli', 'https://discord.gg/qMu5Xn8Kaq', 'https://www.npmjs.com/package/@flisk-sh/flisk', 'https://www.producthunt.com/products/flisk'];
   test('are not places to find buyers', () => {
-    expect(isOwn('https://github.com/flisk-sh/flisk', own)).toBe(true);
+    expect(isOwn('https://github.com/flisk-sh/flisk-cli', own)).toBe(true);
     expect(isOwn('https://flisk.sh/docs', own)).toBe(true);
     expect(isOwn('https://www.producthunt.com/products/flisk/', own)).toBe(true);
     expect(isOwn('https://github.com/community', own)).toBe(false);
