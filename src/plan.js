@@ -118,7 +118,7 @@ export function cleanLinks(list, main) {
 }
 // Profile links a page points at (its GitHub, X, LinkedIn ...), not share or intent buttons.
 // A link counts as the site's own when it sits in the header, nav or footer, or names the site
-// (github.com/flisk-sh/flisk for flisk.sh). An adopter's LinkedIn in the page body is not the maker's.
+// (github.com/flisk-sh/flisk-cli for flisk.sh). An adopter's LinkedIn in the page body is not the maker's.
 const flat = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
 export function profileLinks(html, site) {
   html = String(html); const out = [];
