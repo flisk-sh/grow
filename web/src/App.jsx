@@ -22,9 +22,11 @@ import {
 import {Logo, Names} from './logos.jsx';
 import {GmailCard} from './cards/GmailCard.jsx';
 import {postCardFor} from './cards/PostCard.jsx';
+import {calm} from './cards/shared.jsx';
 import Cabinet from './Cabinet.jsx';
 import {LANG, PREFIX, t} from './i18n.js';
 import LangPill from './LangPill.jsx';
+import ExamplePlan from './ExamplePlan.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
 import {safeHref, withScheme, cleanPath} from './safe.js';
 
@@ -334,7 +336,11 @@ const saveRecent = (u) => { const n = [u, ...loadRecent().filter((x) => x !== u)
 // Cycles the placeholder every 2 seconds so a visitor sees the kinds of links that work.
 function useRotatingHint(list, ms = 2000) {
   const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((n) => (n + 1) % list.length), ms); return () => clearInterval(t); }, [list, ms]);
+  useEffect(() => {
+    // It stands still for people who asked for less motion.
+    if (calm()) return undefined;
+    const t = setInterval(() => setI((n) => (n + 1) % list.length), ms); return () => clearInterval(t);
+  }, [list, ms]);
   return list[i];
 }
 const MAKE_STEPS = ['makeStep1', 'makeStep2', 'makeStep3', 'makeStep4', 'makeStep5'].map(t);
@@ -346,6 +352,8 @@ function Home({onPlan}) {
   const [err, setErr] = useState('');
   const [tick, setTick] = useState(0);
   const [recent, setRecent] = useState(loadRecent);
+  // The one-line "who is it for" field stays closed until asked for, so the link is the only thing to fill in.
+  const [more, setMore] = useState(false);
   const hint = useRotatingHint(URL_HINTS);
   // TextInput has no `list` prop, so attach the native <datalist> to its input directly.
   useEffect(() => { const el = document.querySelector('input[name="url"]'); if (el) el.setAttribute('list', 'grow-recent-urls'); }, []);
@@ -362,40 +370,41 @@ function Home({onPlan}) {
   };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setUrl(t.trim()); } catch { toast(t('pasteHint')); } };
   return (
-    <div className="hero"><VStack gap={4} align="center">
-      <Badge label={t('badge')} icon={ic(SparklesIcon)} />
-      <Heading level={1}>{t('h1')}</Heading>
-      <Text color="secondary" type="lead">{t('lead')}</Text>
-      <form onSubmit={make}><VStack gap={2}>
-        <datalist id="grow-recent-urls">{recent.map((r) => <option key={r} value={r} />)}</datalist>
-        <div className="url-row">
-          <div className="url-field"><TextInput label={t('linkLabel')} isLabelHidden type="url" htmlName="url" autoComplete="url" value={url} onChange={setUrl} placeholder={hint} startIcon={ic(LinkIcon)} size="lg" /></div>
-          <Button label={t('paste')} variant="secondary" size="lg" icon={ic(ClipboardDocumentIcon)} onClick={paste} type="button" />
-          <span className="next-cta" data-next-cta style={{display: 'inline-block', borderRadius: 12}}><Button label={busy ? t('making') : t('make')} variant="primary" size="lg" type="submit" isDisabled={busy} icon={ic(RocketLaunchIcon)} /></span>
-        </div>
-        {recent.length > 0 && <HStack gap={1} wrap="wrap" justify="center" align="center">
-          <Text type="supporting" color="secondary">{t('recent')}</Text>
-          {recent.slice(0, 5).map((r) => <Button key={r} label={clip(r.replace(/^https?:\/\//, ''), 32)} variant="ghost" size="sm" type="button" onClick={() => setUrl(r)} />)}
-        </HStack>}
-        <TextInput label={t('aboutLabel')} isLabelHidden value={about} onChange={setAbout} placeholder={t('aboutPlaceholder')} startIcon={ic(PencilSquareIcon)} />
-        <HStack gap={2} justify="center" wrap="wrap">
-          <Button label={t('example')} variant="ghost" icon={ic(DocumentTextIcon)} href={PREFIX + '/example'} />
-        </HStack>
-      </VStack></form>
-      {err && <Banner status="error" title={err} />}
-      {busy && <Card><VStack gap={2}>
-        <ProgressBar label={t('making')} isLabelHidden value={Math.min(95, 12 + tick * 16)} max={100} />
-        {MAKE_STEPS.map((s, i) => <div key={s} className="prog-step" style={{opacity: i > tick ? 0.45 : 1}}><Icon icon={i < tick ? ClipboardDocumentCheckIcon : SparklesIcon} size="sm" /><Text>{s}</Text></div>)}
-        <Text type="supporting" color="secondary">{t('about20')}</Text>
-      </VStack></Card>}
-      <HStack gap={2} wrap="wrap" justify="center">
-        {['Hacker News', 'Reddit', 'Product Hunt', 'X', 'Bluesky', 'Instagram'].map((n) => <Badge key={n} label={n} icon={lg(n)} />)}
-      </HStack>
-      <HStack gap={2} wrap="wrap" justify="center">
-        {['LinkedIn', 'YouTube', 'TikTok'].map((n) => <Badge key={n} label={n + ' · ' + t('comingSoon')} icon={lg(n)} />)}
-      </HStack>
-      <Text type="supporting" color="secondary">{t('followers')} <Names text="X" />, <Names text="Bluesky" /> {t('followersOr')} <Names text="Instagram" /> {t('followersEnd')}</Text>
-    </VStack></div>
+    <div className="home">
+      <div className="hero">
+        <h1>{t('h1')}</h1>
+        <p className="hero-lead">{t('lead')}</p>
+        <form onSubmit={make} noValidate>
+          <datalist id="grow-recent-urls">{recent.map((r) => <option key={r} value={r} />)}</datalist>
+          <div className="url-bar next-cta" data-next-cta>
+            <div className="url-field"><TextInput label={t('linkLabel')} isLabelHidden type="url" htmlName="url" autoComplete="url" value={url} onChange={setUrl} placeholder={hint} startIcon={ic(LinkIcon)} size="lg" /></div>
+            <Button label={t('paste')} variant="ghost" size="lg" icon={ic(ClipboardDocumentIcon)} onClick={paste} type="button" />
+            <Button label={busy ? t('making') : t('make')} variant="primary" size="lg" type="submit" isDisabled={busy} />
+          </div>
+          <p className="hero-note">{t('badge')}</p>
+          <div className="hero-extra">
+            {about || more
+              ? <TextInput label={t('aboutLabel')} isLabelHidden value={about} onChange={setAbout} placeholder={t('aboutPlaceholder')} startIcon={ic(PencilSquareIcon)} hasAutoFocus />
+              : <Button label={t('addAbout')} variant="ghost" size="sm" type="button" icon={ic(PlusIcon)} onClick={() => setMore(true)} />}
+          </div>
+          {recent.length > 0 && <HStack gap={1} wrap="wrap" justify="center" align="center">
+            <Text type="supporting" color="secondary">{t('recent')}</Text>
+            {recent.slice(0, 5).map((r) => <Button key={r} label={clip(r.replace(/^https?:\/\//, ''), 32)} variant="ghost" size="sm" type="button" onClick={() => setUrl(r)} />)}
+          </HStack>}
+        </form>
+        {err && <div className="hero-status"><Banner status="error" title={err} /></div>}
+        {busy && <div className="hero-status"><Card><VStack gap={2}>
+          <ProgressBar label={t('making')} isLabelHidden value={Math.min(95, 12 + tick * 16)} max={100} />
+          {MAKE_STEPS.map((s, i) => <div key={s} className="prog-step" style={{opacity: i > tick ? 0.45 : 1}}><Icon icon={i < tick ? ClipboardDocumentCheckIcon : SparklesIcon} size="sm" /><Text>{s}</Text></div>)}
+          <Text type="supporting" color="secondary">{t('about20')}</Text>
+        </VStack></Card></div>}
+      </div>
+      <ExamplePlan />
+      <footer className="home-foot">
+        <p>{t('followers')} X, Bluesky {t('followersOr')} Instagram {t('followersEnd')}</p>
+        <p><a href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" title={t('proTitle')}>{t('pro')}</a></p>
+      </footer>
+    </div>
   );
 }
 
@@ -414,19 +423,20 @@ function Nav({go, plan, id, me}) {
       <SideNavSection title="Flisk">
         <SideNavItem label={t('navExample')} icon={SparklesIcon} onClick={() => go('/example')} />
         <SideNavItem label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
+        <SideNavItem label={t('pro')} icon={ChatBubbleLeftRightIcon} href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" />
       </SideNavSection>
     </SideNav>
   );
 }
 
-// Asks once per browser, a moment after the page loads: a card with a star button and Later.
+// Asks once per browser, and only after the person has made a plan and had a moment to read it: a star button and Later.
 function StarAsk() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     let seen = true;
     try { seen = !!localStorage.getItem('grow-star-asked'); } catch { seen = true; }
     if (seen) return undefined;
-    const t = setTimeout(() => setShow(true), 2000);
+    const t = setTimeout(() => setShow(true), 8000);
     return () => clearTimeout(t);
   }, []);
   const close = () => { try { localStorage.setItem('grow-star-asked', '1'); } catch { /* storage blocked */ } setShow(false); };
@@ -465,6 +475,8 @@ export default function App() {
   const [plan, setPlan] = useState(BOOT.plan || null);
   const [error, setError] = useState('');
   const [navOpen, setNavOpen] = useState(false);
+  // True once this visit has made a plan.
+  const [made, setMade] = useState(false);
   const go = (path) => { history.pushState(null, '', PREFIX + path); setPlan(null); setError(''); setId(parse()); setMe(isMe()); setNavOpen(false); };
   useEffect(() => { const f = () => { setPlan(null); setId(parse()); setMe(isMe()); }; addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
   useEffect(() => {
@@ -473,30 +485,31 @@ export default function App() {
     fetch(cleanPath('/api/plan/' + id)).then((r) => r.json()).then((j) => { if (!live) return; if (j.error) setError(j.error); else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
     return () => { live = false; };
   }, [id, plan]);
-  const onPlan = (newId, p) => { if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); setId(newId || 'guide'); setPlan(p); };
+  const onPlan = (newId, p) => { setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); setId(newId || 'guide'); setPlan(p); };
   const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} /></SideNavRenderContext></MobileNav>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
+  // The start page has no side menu: the form is the page. Plans and the cabinet keep it.
+  const home = !me && !error && !id && !plan;
   const topBar = (
     <div className="top-bar">
-      <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>
+      {home
+        ? <nav className="home-nav" aria-label="Flisk Grow"><a href="/me">{t('navCabinet')}</a><a href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
+        : <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>}
       <LangPill current={LANG} pagePath={pagePath} />
     </div>
   );
   return (
-    <AppShell height="fill" mobileNav={{hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
+    <AppShell height="fill" className={home ? 'is-home' : undefined} variant={home ? 'surface' : 'elevated'} mobileNav={home ? false : {hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
       topNav={topBar}
-      sideNav={<Nav go={go} plan={plan} id={id} me={me} />}>
+      sideNav={home ? undefined : <Nav go={go} plan={plan} id={id} me={me} />}>
       <div style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
           : id && !plan ? <div className="page"><Text color="secondary">{t('loading')}</Text></div>
           : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={setPlan} />
           : <Home onPlan={onPlan} />}
       </div>
-      <a className="pro-fab" href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" title={t('proTitle')}>
-        <Logo name="chat.flisk.si" url="https://chat.flisk.si" size={20} /><span>{t('pro')}</span>
-      </a>
-      <StarAsk />
+      {made && plan && <StarAsk />}
     </AppShell>
   );
 }

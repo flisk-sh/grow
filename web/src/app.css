@@ -9,13 +9,78 @@ body{overflow:hidden}
 .pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;padding:10px 12px;border-radius:var(--radius,8px);background:var(--color-background-secondary,#8881)}
 .logo{border-radius:4px;flex:none;background:#fff;object-fit:contain;padding:1px;box-sizing:border-box}
 .logo-fb{display:inline-grid;place-items:center;background:#8882;font-size:10px;font-weight:700}
+.logo-box{display:inline-grid;flex:none;vertical-align:middle}.logo-box>*{grid-area:1/1}.logo-wait{opacity:0}
 .brand{width:28px;height:28px;border-radius:50%;background:#22c55e;color:#04120a;display:grid;place-items:center;flex:none}
 .brand svg{width:16px;height:16px}
 .ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#8882 0);display:grid;place-items:center;flex:none}
 .ring b{width:72px;height:72px;border-radius:50%;background:var(--color-background,#fff);display:grid;place-items:center;font-size:24px;align-content:center}
 .ring small{font-size:11px;font-weight:400;opacity:.65;margin-top:-6px}
-.hero{max-width:720px;margin:0 auto;padding:56px 16px 24px;text-align:center}
-.hero form{width:100%}
+/* The start page: the link form, then part of a real plan. One accent: Grow green. */
+.home,.hero{--grow:#22c55e}
+/* White or near black behind the start page, the same as the page shows before the app loads. */
+.is-home{--color-background-surface:light-dark(#fff,#111112);--color-background-card:light-dark(#fff,#19191b)}
+.home{padding:0 20px 40px}
+.hero{max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;padding:clamp(28px,6vh,64px) 0 0;text-align:center}
+#root>.hero{padding-left:20px;padding-right:20px}
+.hero h1{margin:0;font-family:var(--font-family-heading);font-size:clamp(40px,5.6vw,66px);line-height:1.04;letter-spacing:-.035em;font-weight:600;text-wrap:balance;color:var(--color-text-primary)}
+.hero-lead{margin:18px auto 0;max-width:34em;font-size:clamp(17px,1.5vw,19px);line-height:1.5;color:var(--color-text-secondary);text-wrap:balance}
+.hero form{margin-top:30px}
+.url-bar,.hero .url-row{display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;text-align:left}
+.url-bar{box-shadow:0 14px 40px -18px rgba(0,0,0,.35)}
+.url-field{flex:1;min-width:0}
+.url-bar>button{flex:none}
+.url-bar .astryx-text-input{border-color:transparent;background:transparent;box-shadow:none}
+.url-bar .astryx-text-input:focus-within{box-shadow:inset 0 0 0 2px currentColor}
+.url-bar input{font-size:17px}
+.hero-note{margin:14px 0 0;font-size:14px;color:var(--color-text-secondary)}
+.hero-extra{display:flex;justify-content:center;margin-top:6px}
+.hero-extra>*{max-width:520px;width:100%}
+.hero-extra>button{width:auto}
+.hero-status{margin-top:16px;text-align:left}
+/* Before the app loads the Worker's page has the heading, the field and Paste. */
+#root>.hero{padding-top:calc(clamp(28px,6vh,64px) + 48px)}
+#root>.hero .url-row{margin-top:98px;border:1px solid var(--color-border);background:var(--color-background-card)}
+.url-skeleton input.next-cta{width:100%;box-sizing:border-box;padding:12px 14px;font:inherit;font-size:17px;color:inherit;border-radius:12px;outline-offset:2px}
+.url-skeleton-paste{flex:none;font:inherit;font-size:15px;padding:12px 16px;border:0;border-radius:10px;background:transparent;color:inherit}
+
+.ex{max-width:1080px;margin:clamp(36px,6vh,64px) auto 0}
+.ex-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px;margin:0 4px 14px}
+.ex-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--color-text-primary)}
+.ex-head a,.home-foot a,.home-nav a{color:var(--color-text-secondary);text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:32px;border-radius:6px}
+.ex-head a:hover,.home-foot a:hover,.home-nav a:hover{color:var(--color-text-primary);text-decoration:underline;text-underline-offset:3px}
+.ex a:focus-visible,.home-foot a:focus-visible,.home-nav a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ex-window{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.15fr);border-radius:20px;border:1px solid var(--color-border);background:var(--color-background-card);box-shadow:0 40px 80px -40px rgba(0,0,0,.45),0 0 0 8px color-mix(in srgb,var(--grow) 7%,transparent);overflow:hidden;color:var(--color-text-primary)}
+.ex-col{padding:26px 26px 28px;min-width:0;overflow-wrap:anywhere}
+.ex-col+.ex-col{border-left:1px solid var(--color-border)}
+.ex-col h3{margin:0 0 16px;font-size:14px;font-weight:600;color:var(--color-text-secondary)}
+.ex-col p{margin:0;font-size:14px;line-height:1.55}
+.ex-col .ex-big{font-size:22px;line-height:1.3;letter-spacing:-.02em;font-weight:600;margin-bottom:14px;text-wrap:pretty}
+.ex-mute{color:var(--color-text-secondary)}
+.ex-places{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.ex-places li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.ex-places li>span:last-child{display:grid;min-width:0}
+.ex-places b{font-weight:600}
+.ex-mail{border:1px solid var(--color-border);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.ex-mail p:not(:last-child){border-bottom:1px solid var(--color-border);padding-bottom:10px}
+.ex-mail .ex-subject{font-weight:600}
+.ex-more{margin:22px 4px 0;text-align:center;font-size:14px;color:var(--color-text-secondary)}
+.home-foot{max-width:1080px;margin:40px auto 0;padding-top:20px;border-top:1px solid var(--color-border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px;font-size:14px;color:var(--color-text-secondary)}
+.home-foot p{margin:0;color:var(--color-text-secondary)}
+.home-nav{display:flex;gap:20px;flex:1;justify-content:flex-end;margin-right:8px;white-space:nowrap}
+@media (max-width:900px){.ex-window{grid-template-columns:minmax(0,1fr)}.ex-col+.ex-col{border-left:0;border-top:1px solid var(--color-border)}}
+@media (max-width:560px){
+  .home{padding:0 16px 32px}
+  #root>.hero{padding-left:16px;padding-right:16px}
+  .hero-lead{margin-top:14px}
+  .hero form{margin-top:22px}
+  .url-bar{flex-wrap:wrap}
+  .url-bar>button[type=submit]{flex:1 0 100%}
+  /* Paste is its icon alone here, so the link has room. The label stays for screen readers. */
+  .url-bar>button[type=button]{font-size:0;gap:0}
+  .url-bar input{font-size:16px}
+  .ex-col{padding:22px 18px}
+}
+
 .star-ask{position:fixed;right:16px;bottom:76px;z-index:50;width:min(440px,calc(100vw - 32px));background:#383838;color:#f1f1f1;border:1px solid #4d4d4d;border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.35);padding:22px 24px 24px;font:400 16px/1.45 system-ui,sans-serif;animation:star-in .35s ease-out}
 .star-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .star-head strong{flex:1;font-size:17px;font-weight:700}
@@ -31,27 +96,17 @@ body{overflow:hidden}
 .star-x:hover{color:#f1f1f1}
 @keyframes star-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.star-ask{animation:none}}
-@media (max-width:560px){.url-row{flex-wrap:wrap}.url-row>span[data-next-cta]{flex:1 0 100%;display:flex!important}.url-row>span[data-next-cta]>button{flex:1;width:100%}}
-.url-row{display:flex;gap:8px;align-items:stretch}.url-field{flex:1;min-width:0}.url-row>button,.url-row>a{flex:none}
 .done{opacity:.55}
 .prog-step{display:flex;align-items:center;gap:10px}
 
 @property --next-cta-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
-.next-cta{border:2px solid transparent;border-radius:12px;background:linear-gradient(var(--page-bg,#fff),var(--page-bg,#fff)) padding-box,conic-gradient(from var(--next-cta-angle),#ef4444,#f59e0b,#eab308,#22c55e,#3b82f6,#8b5cf6,#ef4444) border-box;animation:next-cta-spin 3s linear infinite}
+/* The next step: a ring that turns, in the one accent colour. */
+.next-cta{border:2px solid transparent;border-radius:12px;background:linear-gradient(var(--color-background-card),var(--color-background-card)) padding-box,conic-gradient(from var(--next-cta-angle),#22c55e,color-mix(in srgb,#22c55e 25%,transparent),color-mix(in srgb,#22c55e 25%,transparent),#22c55e) border-box;animation:next-cta-spin 3s linear infinite}
 @keyframes next-cta-spin{to{--next-cta-angle:360deg}}
 @media (prefers-reduced-motion:reduce){.next-cta{animation:none}}
-.url-field.next-cta input{border:0!important}
-.url-skeleton input.next-cta{border-radius:12px;width:100%;box-sizing:border-box;padding:12px 14px;font:inherit;font-size:16px;background:transparent;color:inherit;border:0;outline:0}
 
 .cab-select{height:36px;padding:0 10px;border-radius:var(--radius,8px);border:1px solid #8886;background:var(--color-background,#fff);color:inherit;font:inherit;font-size:14px}
 .who-am{font:500 13px ui-monospace,monospace}
-
-.pro-fab{position:fixed;right:16px;bottom:16px;z-index:40;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#111;color:#fff;font-family:inherit;font-weight:600;font-size:14px;line-height:1;text-decoration:none;box-shadow:0 6px 20px #0004;transition:transform .2s,box-shadow .2s;animation:fab-in .5s ease .6s both}
-.pro-fab:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0005}
-.pro-fab .logo{background:#fff;border-radius:6px}
-@keyframes fab-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.pro-fab{animation:none}}
-@media (max-width:520px){.pro-fab span{display:none}.pro-fab{padding:12px}}
 
 /* Plan step tabs: full labels scroll sideways on phones instead of cutting to "1....". */
 .steps-seg { max-width: 100%; overflow-x: auto; }
@@ -77,8 +132,8 @@ body{overflow:hidden}
 /* Tap and click targets. Touch widths (max-width 760px) get 40px, desktop 32px; the look stays the same:
    min-height on the Astryx buttons and inputs, and an invisible ::after that extends the small language pill. */
 @media (max-width:760px){
-  .astryx-button,.astryx-text-input,.lang-menu a,.pro-fab,.star-x{min-height:40px}
-  .astryx-button,.pro-fab,.star-x{min-width:40px}
+  .astryx-button,.astryx-text-input,.lang-menu a,.star-x,.ex-head a,.home-foot a,.home-nav a{min-height:40px}
+  .astryx-button,.star-x{min-width:40px}
   .lang-pill>summary::after{content:"";position:absolute;inset:-6px -8px}
 }
 @media (min-width:761px){
