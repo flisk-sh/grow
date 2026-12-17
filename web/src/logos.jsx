@@ -11,11 +11,17 @@ export function logoHost(name, url) {
 
 export function Logo({name, url, size = 20}) {
   const [failed, setFailed] = useState(false);
+  const [shown, setShown] = useState('');
   const h = logoHost(name, url);
   const fallback = <span className="logo logo-fb" style={{width: size, height: size}}>{String(name || '?')[0].toUpperCase()}</span>;
   if (!h || failed) return fallback;
-  return <img className="logo" src={'/logo/' + h} alt="" width={size} height={size} loading="lazy"
-    onError={() => setFailed(true)} />;
+  // The image has a white tile behind it, so it stays invisible until it has arrived: until then the letter shows.
+  // Without this a slow logo is a plain white square.
+  return <span className="logo-box">
+    {shown !== h && fallback}
+    <img className={shown === h ? 'logo' : 'logo logo-wait'} src={'/logo/' + h} alt="" width={size} height={size} loading="lazy"
+      onLoad={() => setShown(h)} onError={() => setFailed(true)} />
+  </span>;
 }
 
 // A sentence with every company or site it names shown with its logo, so no name stands alone. Other values pass through.
