@@ -4,17 +4,11 @@ import {ArrowRightIcon} from '@heroicons/react/24/outline';
 import EXAMPLE from '../../src/example.json';
 import {Logo} from './logos.jsx';
 import {LANG, PREFIX, t} from './i18n.js';
-
-// Four of the plan's places, the ones a stranger will know.
-const PLACES = [1, 2, 4, 5].map((i) => EXAMPLE.places[i]);
-// "Reddit - r/startups" reads better as "r/startups" next to the Reddit logo.
-const placeName = (n) => n.replace(/^Reddit - (?=r\/)/, '');
+import {exampleMail, exampleMore, examplePlaces, placeName} from '../../src/example-view.js';
 
 export default function ExamplePlan() {
-  const mail = EXAMPLE.emails[1];
-  const more = t('exMore')
-    .replace('{emails}', EXAMPLE.emails.length).replace('{posts}', EXAMPLE.posts.length)
-    .replace('{places}', EXAMPLE.places.length).replace('{listings}', EXAMPLE.listings.length);
+  const mail = exampleMail(EXAMPLE);
+  const more = exampleMore(t('exMore'), EXAMPLE);
   return (
     <section className="ex" aria-labelledby="ex-title">
       <div className="ex-head">
@@ -28,7 +22,7 @@ export default function ExamplePlan() {
           <p className="ex-big" lang="en">{EXAMPLE.buyers}</p>
           <h3>{t('exWhere')}</h3>
           <ul className="ex-places" lang="en">
-            {PLACES.map((p) => (
+            {examplePlaces(EXAMPLE).map((p) => (
               <li key={p.name}><Logo name={p.name} url={p.url} size={20} /><span><b>{placeName(p.name)}</b><span className="ex-mute">{p.why}</span></span></li>
             ))}
           </ul>

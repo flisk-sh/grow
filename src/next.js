@@ -2,6 +2,9 @@
 // The app is built from web/ by scripts/embed-web.mjs into next-app.generated.js (committed, so deploys need no build step).
 // The Worker serves its JS, CSS and fonts as files at /_app/<name>.<hash>.<ext>, cached for a year.
 import { SHELL, SITE, hreflangLinks, prefixOf } from './i18n.js';
+import APP_STRINGS from '../web/src/i18n.json';
+import EXAMPLE from './example.json';
+import { exampleMail, exampleMore, examplePlaces, placeName } from './example-view.js';
 import { OG_IMAGE_TAGS } from './og-image.js';
 import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './vendor/next-app.generated.js';
 
@@ -11,8 +14,33 @@ const YEAR = 'public, max-age=31536000, immutable';
 const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN' };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-// What shows before the app loads on the home page: the heading and the link box, marked as the next action (the app replaces it).
-const skeleton = (S) => `<div class="hero"><h1>${esc(S.heading)}</h1><form class="url-row" onsubmit="return false"><div class="url-field url-skeleton"><input class="next-cta" data-next-cta type="text" inputmode="url" autocomplete="url" placeholder="${esc(S.placeholder)}" aria-label="${esc(S.ariaLink)}"></div><button type="button" class="url-skeleton-paste">${esc(S.paste)}</button></form></div>`;
+// What the server sends for the home page, for crawlers and people without scripts: the heading, the lead, the link box
+// (marked as the next action) and the example plan. The app replaces it with the same words and class names.
+const skeleton = (S, T, lang) => {
+  const mail = exampleMail(EXAMPLE);
+  const places = examplePlaces(EXAMPLE).map((p) => `<li><span><b>${esc(placeName(p.name))}</b><span class="ex-mute">${esc(p.why)}</span></span></li>`).join('');
+  return `<div class="home"><div class="hero"><h1>${esc(S.heading)}</h1><p class="hero-lead">${esc(T.lead)}</p><form class="url-row" onsubmit="return false"><div class="url-field url-skeleton"><input class="next-cta" data-next-cta type="text" inputmode="url" autocomplete="url" placeholder="${esc(S.placeholder)}" aria-label="${esc(S.ariaLink)}"></div><button type="button" class="url-skeleton-paste">${esc(S.paste)}</button></form><noscript><p class="hero-lead">${esc(S.needsJs)}</p></noscript></div>
+<section class="ex" aria-labelledby="ex-title"><div class="ex-head"><h2 id="ex-title">${esc(T.exTitle)}</h2></div>
+<div class="ex-window"><div class="ex-col"><h3>${esc(T.exWho)}</h3><p class="ex-big" lang="en">${esc(EXAMPLE.buyers)}</p><h3>${esc(T.exWhere)}</h3><ul class="ex-places" lang="en">${places}</ul></div>
+<div class="ex-col ex-send"><h3>${esc(T.exSend)}</h3><div class="ex-mail" lang="en"><p><span class="ex-mute" lang="${lang}">${esc(T.exTo)}</span> ${esc(mail.to)}</p><p class="ex-subject">${esc(mail.subject)}</p><p>${esc(mail.body)}</p></div>
+<h3>${esc(T.exLater)}</h3><div class="ex-mail" lang="en"><p>${esc(mail.followup)}</p></div></div></div>
+<p class="ex-more">${esc(exampleMore(T.exMore, EXAMPLE))}</p></section>
+<footer class="home-foot"><p>${esc(T.badge)}</p><p class="home-links"><a href="https://github.com/flisk-sh/grow">GitHub</a></p></footer></div>`;
+};
+
+// What the home page is, for search engines. Only what the page itself says: no rating, no price, no review.
+const jsonLd = (S, url, lang) => `<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Flisk Grow',
+  url,
+  description: S.desc,
+  inLanguage: lang,
+  applicationCategory: 'BusinessApplication',
+  isAccessibleForFree: true,
+  publisher: { '@type': 'Organization', name: 'Flisk', url: 'https://flisk.si/' },
+  sameAs: 'https://github.com/flisk-sh/grow',
+}).replace(/</g, '\\u003c')}</script>`;
 
 // A built file, or null when the path is not one.
 export function nextAsset(path) {
@@ -26,6 +54,7 @@ export function nextAsset(path) {
 // The page shell: meta for people who share a link, the Flisk bar, then the app. No sign-in and no session is asked for here.
 export function nextPage({ planId = '', prefill = '', share = null, index = false, bare = false, lang = 'en' } = {}) {
   const S = SHELL[lang] || SHELL.en;
+  const T = APP_STRINGS[lang] || APP_STRINGS.en;
   const title = bare ? S.cabinet : share ? S.planFor(share.host) : S.title;
   const desc = share ? (share.summary || S.planDesc) : S.desc;
   const boot = JSON.stringify({ planId, prefill, lang }).replace(/</g, '\\u003c');
@@ -39,10 +68,10 @@ ${THEME_COLORS}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${OG_LOCALE[lang] ? `<meta property="og:locale" content="${OG_LOCALE[lang]}">` : ''}<meta property="og:url" content="${shareUrl}">${OG_IMAGE_TAGS}
 ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="canonical" href="${canonical}">${index && home ? hreflangLinks() : ''}
 ${ICONS}
-<link rel="stylesheet" href="${NEXT_CSS_PATH}">
+<link rel="stylesheet" href="${NEXT_CSS_PATH}">${home ? jsonLd(S, canonical, lang) : ''}
 <script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="${esc(S.barText)}" defer></script>
-<div id="root">${planId || share || bare ? '' : skeleton(S)}</div>
+<div id="root">${planId || share || bare ? '' : skeleton(S, T, lang)}</div>
 <script>window.__BOOT__=${boot};</script>
 <script type="module" src="${NEXT_JS_PATH}"></script>
 </body></html>`;
