@@ -329,7 +329,8 @@ function PlanView({id, plan, onPlan}) {
 }
 
 // ---------- home ----------
-const URL_HINTS = ['https://your-site.com', 'https://github.com/you/your-repo', 'https://your-app.vercel.app', 'https://producthunt.com/products/your-product', 'https://bsky.app/profile/you.bsky.social', 'https://your-shop.com'];
+// Short enough to be read whole in the field on a phone.
+const URL_HINTS = ['your-site.com', 'github.com/you/repo', 'your-app.vercel.app', 'bsky.app/profile/you', 'your-shop.com'];
 const HIST_KEY = 'grow:recent-urls';
 const loadRecent = () => { try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, 10) : []; } catch { return []; } };
 const saveRecent = (u) => { const n = [u, ...loadRecent().filter((x) => x !== u)].slice(0, 10); try { localStorage.setItem(HIST_KEY, JSON.stringify(n)); } catch { /* storage blocked */ } return n; };
@@ -381,7 +382,6 @@ function Home({onPlan}) {
             <Button label={t('paste')} variant="ghost" size="lg" icon={ic(ClipboardDocumentIcon)} onClick={paste} type="button" />
             <Button label={busy ? t('making') : t('make')} variant="primary" size="lg" type="submit" isDisabled={busy} />
           </div>
-          <p className="hero-note">{t('badge')}</p>
           <div className="hero-extra">
             {about || more
               ? <TextInput label={t('aboutLabel')} isLabelHidden value={about} onChange={setAbout} placeholder={t('aboutPlaceholder')} startIcon={ic(PencilSquareIcon)} hasAutoFocus />
@@ -401,8 +401,9 @@ function Home({onPlan}) {
       </div>
       <ExamplePlan />
       <footer className="home-foot">
+        <p>{t('badge')}</p>
         <p>{t('followers')} X, Bluesky {t('followersOr')} Instagram {t('followersEnd')}</p>
-        <p><a href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" title={t('proTitle')}>{t('pro')}</a></p>
+        <p className="home-links"><a href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" title={t('proTitle')}>{t('pro')}</a><a href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer">GitHub</a></p>
       </footer>
     </div>
   );
@@ -494,7 +495,7 @@ export default function App() {
   const topBar = (
     <div className="top-bar">
       {home
-        ? <nav className="home-nav" aria-label="Flisk Grow"><a href="/me">{t('navCabinet')}</a><a href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
+        ? <nav className="home-nav" aria-label="Flisk Grow"><a href="/me">{t('navCabinet')}</a></nav>
         : <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>}
       <LangPill current={LANG} pagePath={pagePath} />
     </div>

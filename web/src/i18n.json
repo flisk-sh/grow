@@ -1,8 +1,8 @@
 {
   "en": {
-    "badge": "Free · no sign-in · plans kept 30 days",
+    "badge": "Free, no sign-in. Plans are kept 30 days.",
     "h1": "Find your first customers.",
-    "lead": "Paste a link to what you made. See who would buy it, where they are, and what to send them.",
+    "lead": "Paste a link. Get a free plan: who buys, where they are, what to send.",
     "linkLabel": "Link to your site",
     "paste": "Paste",
     "pasteHint": "Paste with Ctrl+V or Cmd+V",
@@ -11,7 +11,7 @@
     "aboutPlaceholder": "Optional: one line on who it is for",
     "make": "Make my plan",
     "making": "Making your plan…",
-    "example": "See an example plan",
+    "example": "See the whole plan",
     "badLink": "Enter a link to your site, like your-site.com",
     "wrong": "Something went wrong. Press the button again.",
     "makeStep1": "Reading your page",
@@ -35,7 +35,7 @@
     "loading": "Loading the plan…",
     "loadFail": "Could not load this plan.",
     "newPlan": "Make a new plan",
-    "pro": "Get an advanced AI plan",
+    "pro": "Continue in Flisk Chat",
     "proTitle": "Open Flisk Chat to get a deeper, customised plan with AI",
     "addAbout": "Say who it is for",
     "exTitle": "A real plan: the one Grow made for itself",
@@ -43,12 +43,13 @@
     "exWhere": "Where they are",
     "exSend": "What to send them",
     "exTo": "To",
-    "exMore": "The whole plan has {emails} emails, {posts} posts, {places} places and {listings} sites to list on."
+    "exMore": "The whole plan has {emails} emails, {posts} posts, {places} places and {listings} sites to list on.",
+    "exLater": "A week later"
   },
   "lv": {
-    "badge": "Bez maksas · bez reģistrēšanās · plāni tiek glabāti 30 dienas",
+    "badge": "Bez maksas un bez reģistrēšanās. Plāni tiek glabāti 30 dienas.",
     "h1": "Atrodi savus pirmos klientus.",
-    "lead": "Ielīmē saiti uz to, ko esi izveidojis. Uzzini, kas to pirks, kur viņi ir un ko viņiem nosūtīt.",
+    "lead": "Ielīmē saiti. Saņem bezmaksas plānu: kas pirks, kur viņi ir, ko sūtīt.",
     "linkLabel": "Saite uz tavu vietni",
     "paste": "Ielīmēt",
     "pasteHint": "Ielīmē ar Ctrl+V vai Cmd+V",
@@ -57,7 +58,7 @@
     "aboutPlaceholder": "Neobligāti: viena rindiņa par to, kam tas paredzēts",
     "make": "Izveidot manu plānu",
     "making": "Veidoju tavu plānu…",
-    "example": "Skatīt piemēra plānu",
+    "example": "Skatīt visu plānu",
     "badLink": "Ievadi saiti uz savu vietni, piemēram, tava-vietne.lv",
     "wrong": "Kaut kas nogāja greizi. Nospied pogu vēlreiz.",
     "makeStep1": "Lasu tavu lapu",
@@ -81,7 +82,7 @@
     "loading": "Ielādēju plānu…",
     "loadFail": "Šo plānu neizdevās ielādēt.",
     "newPlan": "Izveidot jaunu plānu",
-    "pro": "Iegūt padziļinātu MI plānu",
+    "pro": "Turpināt Flisk Chat",
     "proTitle": "Atver Flisk Chat, lai ar MI iegūtu dziļāku, pielāgotu plānu",
     "addAbout": "Pateikt, kam tas paredzēts",
     "exTitle": "Īsts plāns: tāds, kādu Grow izveidoja sev",
@@ -89,12 +90,13 @@
     "exWhere": "Kur viņi ir",
     "exSend": "Ko viņiem nosūtīt",
     "exTo": "Kam",
-    "exMore": "Pilnajā plānā: e-pasti: {emails}, ieraksti: {posts}, vietas: {places}, katalogi: {listings}."
+    "exMore": "Pilnajā plānā: e-pasti: {emails}, ieraksti: {posts}, vietas: {places}, katalogi: {listings}.",
+    "exLater": "Pēc nedēļas"
   },
   "hi": {
-    "badge": "मुफ़्त · साइन-इन नहीं · प्लान 30 दिन तक सहेजे जाते हैं",
+    "badge": "मुफ़्त, साइन-इन नहीं। प्लान 30 दिन तक सहेजे जाते हैं।",
     "h1": "अपने पहले ग्राहक खोजें।",
-    "lead": "अपनी बनाई चीज़ का लिंक चिपकाएँ। जानें कि उसे कौन खरीदेगा, वे कहाँ हैं और उन्हें क्या भेजना है।",
+    "lead": "लिंक चिपकाएँ। मुफ़्त प्लान पाएँ: कौन खरीदेगा, वे कहाँ हैं, क्या भेजना है।",
     "linkLabel": "आपकी साइट का लिंक",
     "paste": "चिपकाएँ",
     "pasteHint": "Ctrl+V या Cmd+V से चिपकाएँ",
@@ -103,7 +105,7 @@
     "aboutPlaceholder": "वैकल्पिक: यह किसके लिए है, एक पंक्ति में",
     "make": "मेरा प्लान बनाएँ",
     "making": "आपका प्लान बन रहा है…",
-    "example": "उदाहरण प्लान देखें",
+    "example": "पूरा प्लान देखें",
     "badLink": "अपनी साइट का लिंक दर्ज करें, जैसे your-site.com",
     "wrong": "कुछ गड़बड़ हो गई। बटन फिर से दबाएँ।",
     "makeStep1": "आपका पेज पढ़ रहे हैं",
@@ -127,7 +129,7 @@
     "loading": "प्लान लोड हो रहा है…",
     "loadFail": "यह प्लान लोड नहीं हो सका।",
     "newPlan": "नया प्लान बनाएँ",
-    "pro": "उन्नत AI प्लान पाएँ",
+    "pro": "Flisk Chat में आगे बढ़ें",
     "proTitle": "AI के साथ गहरा, अनुकूलित प्लान पाने के लिए Flisk Chat खोलें",
     "addAbout": "बताएँ कि यह किसके लिए है",
     "exTitle": "एक असली प्लान: जो Grow ने अपने लिए बनाया",
@@ -135,6 +137,7 @@
     "exWhere": "वे कहाँ हैं",
     "exSend": "उन्हें क्या भेजें",
     "exTo": "प्रति",
-    "exMore": "पूरे प्लान में {emails} ईमेल, {posts} पोस्ट, {places} जगहें और लिस्ट करने की {listings} साइटें हैं।"
+    "exMore": "पूरे प्लान में {emails} ईमेल, {posts} पोस्ट, {places} जगहें और लिस्ट करने की {listings} साइटें हैं।",
+    "exLater": "एक हफ़्ते बाद"
   }
 }
