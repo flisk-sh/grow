@@ -369,6 +369,8 @@ function Home({onPlan}) {
       onPlan(j.id || '', j.plan);
     } catch (x) { setErr(x.name === 'TimeoutError' || x.name === 'AbortError' ? t('wrong') : x.message); setBusy(false); }
   };
+  // The message is about the link that was sent: a new link clears it.
+  useEffect(() => { setErr(''); }, [url]);
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setUrl(t.trim()); } catch { toast(t('pasteHint')); } };
   return (
     <div className="home">

@@ -210,7 +210,8 @@ export default function Cabinet() {
         {me && <Who me={me} />}
       </HStack>
       {err && <Banner status="error" title={err} />}
-      <form onSubmit={add}><HStack gap={2} align="end" wrap="wrap">
+      {/* noValidate: "example.com" is fine here, withScheme adds the https://. */}
+      <form onSubmit={add} noValidate><HStack gap={2} align="end" wrap="wrap">
         <div style={{flex: 1, minWidth: 240}}><TextInput label="Link to add" isLabelHidden type="url" value={url} onChange={setUrl} placeholder="https://your-site.com" startIcon={ic(LinkIcon)} /></div>
         <Button label="Add site" variant="primary" type="submit" icon={ic(PlusIcon)} />
       </HStack></form>

@@ -1,7 +1,12 @@
-html,body,#root{height:100%;margin:0}
-body{overflow:hidden}
-#root{display:flex;flex-direction:column}
+html,body{height:100%;margin:0}
+/* The shared Flisk bar sits above the app in the body: the app takes the height that is left, not the whole window,
+   or its last 64px are under the fold with no way to scroll to them. */
+body{overflow:hidden;display:flex;flex-direction:column}
+body>*{flex:none}
+#root{display:flex;flex-direction:column;flex:1;min-height:0}
 #root>*{flex:1;min-height:0}
+/* The shell asks for 100dvh of its own, at a specificity only !important beats: hold it to the height left. */
+#root .astryx-app-shell{flex:1;min-height:0;height:auto!important}
 .page{max-width:1040px;margin:0 auto;padding:24px 16px 80px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -118,6 +123,9 @@ body:has(#root>.home){overflow:auto}
 /* Plan step tabs: full labels scroll sideways on phones instead of cutting to "1....". */
 .steps-seg { max-width: 100%; overflow-x: auto; }
 .steps-seg * { white-space: nowrap; }
+/* On a phone the five steps keep their names and the row scrolls, not "1....". */
+.steps-seg > * { width: max-content; min-width: 100%; }
+.steps-seg button { flex: 1 0 auto; }
 
 /* Header bar: the title (it shrinks with an ellipsis) and the language pill on the right, at every width. */
 .top-bar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:var(--spacing-2) var(--spacing-3)}
