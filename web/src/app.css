@@ -13,7 +13,7 @@ body{overflow:hidden}
 .brand{width:28px;height:28px;border-radius:50%;background:#22c55e;color:#04120a;display:grid;place-items:center;flex:none}
 .brand svg{width:16px;height:16px}
 .ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#8882 0);display:grid;place-items:center;flex:none}
-.ring b{width:72px;height:72px;border-radius:50%;background:var(--color-background,#fff);display:grid;place-items:center;font-size:24px;align-content:center}
+.ring b{width:72px;height:72px;border-radius:50%;background:var(--color-background-card);display:grid;place-items:center;font-size:24px;align-content:center}
 .ring small{font-size:11px;font-weight:400;opacity:.65;margin-top:-6px}
 /* The start page: the link form, then part of a real plan. One accent: Grow green. */
 .home,.hero{--grow:#22c55e}
@@ -110,7 +110,7 @@ body{overflow:hidden}
 @keyframes next-cta-spin{to{--next-cta-angle:360deg}}
 @media (prefers-reduced-motion:reduce){.next-cta{animation:none}}
 
-.cab-select{height:36px;padding:0 10px;border-radius:var(--radius,8px);border:1px solid #8886;background:var(--color-background,#fff);color:inherit;font:inherit;font-size:14px}
+.cab-select{height:36px;padding:0 10px;border-radius:var(--radius,8px);border:1px solid #8886;background:var(--color-background-card);color:inherit;font:inherit;font-size:14px}
 .who-am{font:500 13px ui-monospace,monospace}
 
 /* Plan step tabs: full labels scroll sideways on phones instead of cutting to "1....". */
