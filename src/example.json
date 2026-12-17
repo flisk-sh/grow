@@ -112,22 +112,22 @@
   }
  ],
  "check": {
-  "score": 5,
-  "grade": "F",
+  "score": 73,
+  "grade": "C",
   "fixes": [
    {
-    "title": "AI answer engines can crawl the page",
-    "summary": "robots.txt answered 522. Crawlers treat an unreadable robots.txt as \"keep out\" until they can read it.",
+    "title": "Readable without JavaScript",
+    "summary": "The HTML the server sends has 5 words of readable text. The text appears only after JavaScript runs, and crawlers that do not run it see an empty page.",
     "status": "fail"
    },
    {
-    "title": "The page can be indexed and quoted",
-    "summary": "The page answered 522. Crawlers keep only pages that answer 200.",
-    "status": "fail"
+    "title": "Structured data (schema.org)",
+    "summary": "No JSON-LD on the page.",
+    "status": "warn"
    },
    {
-    "title": "Sitemap",
-    "summary": "No sitemap at /sitemap.xml and none listed in robots.txt.",
+    "title": "Headings",
+    "summary": "No h2 sections under the h1.",
     "status": "warn"
    }
   ],
