@@ -21,7 +21,6 @@ body{overflow:hidden}
 .is-home{--color-background-surface:light-dark(#fcfdfc,#111112);--color-background-card:light-dark(#fff,#19191b);--radius-container:16px;--radius-element:10px;--radius-inner:6px;--lift:light-dark(rgba(16,66,40,.16),rgba(0,0,0,.55))}
 .home{padding:0 20px 40px}
 .hero{max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;padding:clamp(12px,4vh,44px) 0 0;text-align:center}
-#root>.hero{padding-left:20px;padding-right:20px}
 .hero h1{margin:0;font-family:var(--font-family-heading);font-size:clamp(40px,5.6vw,66px);line-height:1.04;letter-spacing:-.035em;font-weight:600;text-wrap:balance;color:var(--color-text-primary)}
 .hero-lead{margin:18px auto 0;max-width:34em;font-size:clamp(17px,1.5vw,19px);line-height:1.5;color:var(--color-text-secondary);text-wrap:balance}
 .hero form{margin-top:30px}
@@ -39,9 +38,13 @@ body{overflow:hidden}
 .hero-extra>*{max-width:520px;width:100%}
 .hero-extra>button{width:auto}
 .hero-status{margin-top:16px;text-align:left}
-/* Before the app loads the Worker's page has the heading, the field and Paste. */
-#root>.hero{padding-top:calc(clamp(12px,4vh,44px) + 48px)}
-#root>.hero .url-row{margin-top:98px;border:1px solid var(--color-border);background:var(--color-background-card)}
+/* Before the app loads, or without JavaScript, the Worker's page holds the same text. It has no scrolling frame, so the page itself scrolls. */
+html:has(#root>.home),body:has(#root>.home),#root:has(>.home){height:auto}
+body:has(#root>.home){overflow:auto}
+#root>.home{flex:none}
+#root>.home>.hero{padding-top:calc(clamp(12px,4vh,44px) + 48px)}
+#root>.home .url-row{border:1px solid var(--color-border);background:var(--color-background-card)}
+@media (scripting:none){.url-skeleton-paste{display:none}}
 .url-skeleton input.next-cta{width:100%;box-sizing:border-box;padding:12px 14px;font:inherit;font-size:17px;color:inherit;border-radius:12px;outline-offset:2px}
 .url-skeleton-paste{flex:none;font:inherit;font-size:15px;padding:12px 16px;border:0;border-radius:10px;background:transparent;color:inherit}
 
@@ -75,7 +78,6 @@ body{overflow:hidden}
 @media (max-width:900px){.ex-window{grid-template-columns:minmax(0,1fr)}.ex-send{border-left:0;border-top:1px solid var(--color-border)}}
 @media (max-width:560px){
   .home{padding:0 16px 32px}
-  #root>.hero{padding-left:16px;padding-right:16px}
   .hero-lead{margin-top:14px}
   .hero form{margin-top:22px}
   .url-bar{flex-wrap:wrap}
