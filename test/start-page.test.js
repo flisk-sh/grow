@@ -35,6 +35,12 @@ describe('start page', () => {
     expect(app.match(/setMade\(/g)).toHaveLength(1);
   });
 
+  test('the first screen holds a heading, one sentence and the form, with no small print under the button', () => {
+    expect(home).not.toContain('hero-note');
+    expect(dicts.en.lead.split(' ').length).toBeLessThanOrEqual(20);
+    for (const lang of Object.values(dicts)) expect(lang.badge).not.toContain('·');
+  });
+
   test('page words have no em-dash', () => {
     for (const lang of Object.values(dicts)) for (const v of Object.values(lang)) expect(v).not.toContain('—');
   });
