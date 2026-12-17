@@ -347,7 +347,7 @@ function useRotatingHint(list, ms = 2000) {
 const MAKE_STEPS = ['makeStep1', 'makeStep2', 'makeStep3', 'makeStep4', 'makeStep5'].map(t);
 
 function Home({onPlan}) {
-  const [url, setUrl] = useState(BOOT.prefill || '');
+  const [url, setUrl] = useState(BOOT.typed || BOOT.prefill || '');
   const [about, setAbout] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -357,7 +357,12 @@ function Home({onPlan}) {
   const [more, setMore] = useState(false);
   const hint = useRotatingHint(URL_HINTS);
   // TextInput has no `list` prop, so attach the native <datalist> to its input directly.
-  useEffect(() => { const el = document.querySelector('input[name="url"]'); if (el) el.setAttribute('list', 'grow-recent-urls'); }, []);
+  useEffect(() => {
+    const el = document.querySelector('input[name="url"]'); if (el) el.setAttribute('list', 'grow-recent-urls');
+    // Once: coming back to this page later must not bring the early words back.
+    if (el && BOOT.focus) el.focus();
+    delete BOOT.typed; delete BOOT.focus;
+  }, []);
   useEffect(() => { if (!busy) return undefined; setTick(0); const t = setInterval(() => setTick((n) => n + 1), 3500); return () => clearInterval(t); }, [busy]);
   const make = async (e) => {
     e && e.preventDefault(); setErr('');
