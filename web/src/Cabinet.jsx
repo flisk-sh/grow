@@ -192,6 +192,8 @@ export default function Cabinet() {
   }, []);
   useEffect(() => { document.title = 'My cabinet · Flisk Grow'; load(); }, [load]);
   const pickSite = (id) => { setCur(id); history.replaceState(null, '', '/me?site=' + id); };
+  // The message is about the link that was sent: a new link clears it.
+  useEffect(() => { setSt((s) => (s.bad ? {text: '', bad: false} : s)); }, [url]);
   const add = async (e) => {
     e.preventDefault(); setSt({text: 'Adding…', bad: false});
     try {

@@ -23,6 +23,22 @@ describe('found by using the site', () => {
   });
 
   test('the plan step names are not squeezed on a phone', () => {
-    expect(css).toContain('.steps-seg button { flex: 1 0 auto; }');
+    expect(css).toContain('.steps-seg button { flex-shrink: 0; }');
+    expect(css).toContain('.steps-seg > * { width: max-content; max-width: none; }');
+    // Forcing the row to the full width stretched the tabs on a desktop.
+    expect(css).not.toContain('.steps-seg > * { width: max-content; min-width: 100%; }');
+  });
+
+  test('a new link clears the cabinet message about the old one', () => {
+    expect(read('Cabinet.jsx')).toContain("useEffect(() => { setSt((s) => (s.bad ? {text: '', bad: false} : s)); }, [url]);");
+  });
+
+  test('what was typed before the app loaded is kept', () => {
+    const main = read('main.jsx');
+    expect(main).toContain("document.querySelector('.url-skeleton input')");
+    expect(main.indexOf('url-skeleton input')).toBeLessThan(main.indexOf('createRoot(document'));
+    expect(app).toContain("useState(BOOT.typed || BOOT.prefill || '')");
+    // The server still sends the field that main.jsx looks for.
+    expect(readFileSync(new URL('../src/next.js', import.meta.url), 'utf8')).toContain('class="url-field url-skeleton"><input');
   });
 });

@@ -112,22 +112,12 @@
   }
  ],
  "check": {
-  "score": 73,
-  "grade": "C",
+  "score": 93,
+  "grade": "A",
   "fixes": [
    {
     "title": "Readable without JavaScript",
-    "summary": "The HTML the server sends has 5 words of readable text. The text appears only after JavaScript runs, and crawlers that do not run it see an empty page.",
-    "status": "fail"
-   },
-   {
-    "title": "Structured data (schema.org)",
-    "summary": "No JSON-LD on the page.",
-    "status": "warn"
-   },
-   {
-    "title": "Headings",
-    "summary": "No h2 sections under the h1.",
+    "summary": "The HTML the server sends has 221 words of readable text. That is thin: an answer engine has little to quote.",
     "status": "warn"
    }
   ],
