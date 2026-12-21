@@ -26,8 +26,8 @@ describe('next-cta', () => {
     expect(CSS).toMatch(/prefers-reduced-motion:reduce\)\{\.next-cta\{animation:none/);
   });
 
-  test('bench/next-cta-rendered.json matches the rendered page', () => {
-    const file = JSON.parse(readFileSync(new URL('../bench/next-cta-rendered.json', import.meta.url), 'utf8'));
+  test('docs/bench/next-cta-rendered.json matches the rendered page', () => {
+    const file = JSON.parse(readFileSync(new URL('../docs/bench/next-cta-rendered.json', import.meta.url), 'utf8'));
     expect(file.entries).toEqual(entries());
   });
 });

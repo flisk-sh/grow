@@ -17,5 +17,5 @@ How the six numbers in `brief.json` are derived:
 - why: `viewsPerVisit` = 4.
 - where: visitors who did not arrive Direct = 15.
 - when: `visits` / `visitors` = 135 / 53 = 2.55.
-- what: `bench/brief-what.json` (`node bench/brief-what.mjs --write`): 5 of the 6 promised plan parts filled.
+- what: `docs/bench/brief-what.json` (`node docs/bench/brief-what.mjs --write`): 5 of the 6 promised plan parts filled.
 - how: `bun test` at commit 687d274 ran 169 tests, 0 failed; CI run: https://github.com/flisk-sh/grow/actions/runs/46287387242

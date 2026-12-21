@@ -12,9 +12,9 @@ owner `odykyi`, review by 2027-02-27, and the conditions to promote it (see `doc
 **Candidate metric:** plans that lead to a first reply, from the people who say so. Promote when Grow can count that without
 a login, over four weeks, and a baseline can be measured the same way.
 
-**What is measured now (the brief, not the north star):** `bench/brief-what.mjs` makes one `POST /api/plan` for
+**What is measured now (the brief, not the north star):** `docs/bench/brief-what.mjs` makes one `POST /api/plan` for
 `https://ranker.flisk.si` and counts how many of the six parts the README promises come back filled
-(`bench/brief-what.json`). First run: 5 of 6. The part that failed is "Where to find them": one of the 8 places came without a link,
+(`docs/bench/brief-what.json`). First run: 5 of 6. The part that failed is "Where to find them": one of the 8 places came without a link,
 and two of them carry made-up ids (`linkedin.com/groups/123456789/`, `facebook.com/groups/123456789/`). That is a real
 product finding, kept in the number rather than fixed by hand.
 
