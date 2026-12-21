@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Brief "what": how many of the six parts the README promises a live plan really fills.
-//   node bench/brief-what.mjs            prints the result as JSON
-//   node bench/brief-what.mjs --write    also writes bench/brief-what.json
+//   node docs/bench/brief-what.mjs            prints the result as JSON
+//   node docs/bench/brief-what.mjs --write    also writes docs/bench/brief-what.json
 // One call to POST /api/plan for a fixed public sample. The same link gets the same plan for 24 hours, so a re-run inside a
 // day is served from the cache. A plan costs one of the 20 free model calls a day, so this is not a CI job: run it by hand.
 import { writeFileSync } from 'node:fs';
