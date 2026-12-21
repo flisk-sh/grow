@@ -115,5 +115,8 @@
     "baseline": {
       "src/vendor/next-app.generated.js": 1
     }
+  },
+  "endowment": {
+    "url": "https://grow.flisk.si/"
   }
 }
