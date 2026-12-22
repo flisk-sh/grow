@@ -524,7 +524,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   } catch (e) {
     const check = await checking;
     const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    return { error: timeout ? 'timeout' : 'model', message: str(e?.message, 300) || 'model call failed', ...(timeout && !profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
+    return { error: timeout ? 'timeout' : 'model', message: str(e?.message, 300) || 'model call failed', ...(!profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
   }
   const check = await checking;
   const js = await Promise.all(rs.map((r) => r.json().catch(() => null)));
@@ -532,7 +532,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   if (bad >= 0) {
     const msg = str(js[bad]?.error?.message, 300);
     const busy = /daily|budget|limit|busy/i.test(msg);
-    return { error: busy ? 'busy' : 'model', message: msg || `model answered ${rs[bad].status}`, ...(busy && !profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
+    return { error: busy ? 'busy' : 'model', message: msg || `model answered ${rs[bad].status}`, ...(!profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
   }
   const parts = js.map((j) => parseJson(j?.choices?.[0]?.message?.content));
   const raw = parts.length > 1 ? (parts.every(Boolean) ? { ...parts[0], emails: parts[1].emails, posts: parts[2].posts } : null) : parts[0];
@@ -541,7 +541,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
     return f ? { plan: { url, ...f, tools: TOOLS } } : { error: 'model', message: 'the model did not give a usable plan' };
   }
   const plan = cleanPlan(raw, [url, site, ...links].filter(Boolean));
-  if (!plan) return { error: 'model', message: 'the model did not give a usable plan' };
+  if (!plan) return { error: 'model', message: 'the model did not give a usable plan', fallback: genericCustomers(url, page, check, site), links };
   // The page promises five emails. A thin answer gets one more ask for the missing ones, never a loop:
   // a maker who is shown "1 email" after "5 email drafts" thinks the plan failed.
   // The ask and the banner use one number, so no draft count between two and four slips through unannounced.

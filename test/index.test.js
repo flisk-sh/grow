@@ -208,6 +208,20 @@ test('home page names the networks: X, Bluesky and Instagram now, the rest soon'
   expect(html).toContain('LinkedIn<em>soon</em>');
 });
 
+describe('the model fails', () => {
+  const failing = async () => new Response(JSON.stringify({ error: { message: 'upstream broke' } }), { status: 500, headers: { 'content-type': 'application/json' } });
+  const useless = async () => new Response(JSON.stringify({ choices: [{ message: { content: 'sorry' } }] }), { headers: { 'content-type': 'application/json' } });
+  for (const [name, fetch] of [['answers 500', failing], ['gives an unusable answer', useless]]) {
+    test(`a model that ${name} gives the general plan, for a site and a profile`, async () => {
+      for (const url of ['https://example.com/', 'https://x.com/brookservers']) {
+        const r = await setup({ INFERENCE: { fetch } }).post(url);
+        expect(r.status).toBe(200);
+        expect(await r.json()).toMatchObject({ generic: true, slow: true });
+      }
+    });
+  }
+});
+
 describe('model out of budget', () => {
   test('an X profile still gets a general followers playbook, saved with a link', async () => {
     const j = await budgetOutPlan('https://x.com/brookservers');

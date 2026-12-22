@@ -215,10 +215,11 @@ async function route(req, env, deps = {}) {
     if (out.error === 'timeout' && profileOf(link)) return json(200, { ...(await keep({ url: link, ...genericFollowers(profileOf(link), about), tools: [] })), generic: true, slow: true });
     if (out.error === 'timeout' && out.fallback) return json(200, { ...(await keep(out.fallback)), generic: true, slow: true });
     if (out.error === 'timeout') return json(504, { error: 'The model took too long to answer. Press the button again in a minute.' });
-    if (out.error === 'busy') await sendTrace(env, { route: '/api/plan', kind: 'capped', why: 'the model budget is used up: served the general playbook', status: 200, expected: 'model', actual: 'playbook' });
-    if (out.error === 'busy' && profileOf(link)) return json(200, { ...(await keep({ url: link, ...genericFollowers(profileOf(link), about), tools: [] })), generic: true });
-    if (out.error === 'busy' && out.fallback) return json(200, { ...(await keep(out.fallback)), generic: true });
-    if (out.error === 'busy') return json(429, { error: 'The free model is out of its daily budget. Come back tomorrow (00:00 UTC).' });
+    // Any other model failure also gives the general playbook: an owner gets something to do, and the trace keeps the fault visible.
+    if (out.error) await sendTrace(env, { route: '/api/plan', kind: out.error === 'busy' ? 'capped' : 'error', why: out.error === 'busy' ? 'the model budget is used up: served the general playbook' : `${out.message}: served the general playbook`, status: 200, expected: 'model', actual: 'playbook' });
+    const general = out.error === 'busy' ? { generic: true } : { generic: true, slow: true };
+    if (out.error && profileOf(link)) return json(200, { ...(await keep({ url: link, ...genericFollowers(profileOf(link), about), tools: [] })), ...general });
+    if (out.error && out.fallback) return json(200, { ...(await keep(out.fallback)), ...general });
     if (out.error) return json(502, { error: 'The model did not give a usable plan. Press the button again.', detail: out.message });
 
     const id = newId(), created = Date.now();
