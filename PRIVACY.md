@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=99ae069e -->
+<!-- gel:privacy facts=08eac74f -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows.
 
@@ -10,9 +10,10 @@ Not found in the code.
 
 ## Cookies
 
-The app sets these cookies: `a_`, `grow_s`, `grow_state`.
+The app sets these cookies:
 
-Lifetime found in the code: 30 days.
+- `grow_s`: kept for 30 days
+- `grow_state`: kept for 600 seconds
 
 ## Other services
 
@@ -34,4 +35,4 @@ Not found in the code.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/grow/issues.
 
-Last generated: 2026-12-20
+Last generated: 2026-12-22
