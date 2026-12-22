@@ -124,6 +124,7 @@ describe('routes', () => {
       expect(r.headers.get('content-security-policy')).toMatch(/script-src [^;]*https:\/\/flisk\.sh/);
       expect(r.headers.get('content-security-policy')).toMatch(/connect-src [^;]*https:\/\/\*\.flisk\.si/);
       expect(r.headers.get('content-security-policy')).toMatch(/img-src [^;]*https:\/\/ranker\.flisk\.si/);
+      expect(r.headers.get('content-security-policy')).toMatch(/font-src [^;]*https:\/\/flisk\.si/); // the shared bar's fonts
     }
   });
 

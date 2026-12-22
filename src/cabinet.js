@@ -106,7 +106,7 @@ export async function cabinet(req, env, deps = {}) {
   // /me is the Astryx page (the app draws the cabinet); the previous design stays at /classic/me.
   if (req.method === 'GET' && (path === '/me' || path === '/classic/me')) {
     const classic = path === '/classic/me';
-    const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self'; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si; frame-ancestors 'none'" };
+    const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si; frame-ancestors 'none'" };
     if (!classic) headers['content-security-policy'] = headers['content-security-policy'].replace("font-src 'self'", "font-src 'self'").replace("img-src 'self' data: https://flisk.si", "img-src 'self' data: https://flisk.si https://ranker.flisk.si");
     if (env.SESSION_SECRET && !(await userId(req, env))) headers['set-cookie'] = await sessionCookie(env, 'a_' + rand(8));
     return new Response(classic ? cabinetPage() : nextPage({ index: false, bare: true }), { headers });
