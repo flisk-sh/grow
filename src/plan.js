@@ -531,7 +531,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   const bad = rs.findIndex((r) => !r.ok);
   if (bad >= 0) {
     const msg = str(js[bad]?.error?.message, 300);
-    const busy = /daily|budget|limit/i.test(msg);
+    const busy = /daily|budget|limit|busy/i.test(msg);
     return { error: busy ? 'busy' : 'model', message: msg || `model answered ${rs[bad].status}`, ...(busy && !profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
   }
   const parts = js.map((j) => parseJson(j?.choices?.[0]?.message?.content));
