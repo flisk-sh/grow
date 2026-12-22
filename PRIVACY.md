@@ -1,24 +1,30 @@
 # Privacy
 
-<!-- gel:privacy facts=08eac74f -->
+<!-- gel:privacy facts=2f91c0bc -->
 
-This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows.
+This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
 ## What is stored
 
-Not found in the code.
+The database holds these tables and fields:
+
+- `clicks`: day, dev, kind, page, target, x, y
+- `days`: day, n
+- `feedback`: day, item, kind, plan, value
+- `leads`: at, author, author_url, found, site_id, source, status, text, title, url
+- `listings`: link, place, site_id, status, updated
+- `plans`: created, data, id, url
+- `posted`: at, job_id, kind, link, site_id, title
+- `sites`: created, id, keywords, listened, plan_id, url, user_id
+- `users`: created, id, login
+
+In the browser, `localStorage` (stays on the device until cleared): `grow-star-asked`, `grow:recent-urls`.
 
 ## Cookies
 
-The app sets these cookies:
+The app sets this cookie:
 
-- `grow_s`: the anonymous id of your browser's cabinet, kept for 30 days
-- `__Host-flisk_grow`: keeps you signed in, for 30 days
-- `__Host-flisk_grow_state`: protects the sign-in, for 600 seconds
-
-## Signing in
-
-Sign-in goes through login.flisk.si, which uses github.com (GitHub). This site only gets your GitHub name and number back.
+- `grow_s`: kept for 30 days
 
 ## Other services
 
@@ -34,7 +40,7 @@ Sign-in goes through login.flisk.si (GitHub).
 
 ## What is public
 
-Not found in the code.
+GEL found nothing here in the code it can read.
 
 ## Contact
 
