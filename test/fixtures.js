@@ -1,3 +1,4 @@
+import { auth } from '../src/cabinet.js';
 import { expect } from 'bun:test';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
@@ -79,6 +80,11 @@ export async function sessionCookie(env, deps) {
   const r = await handle(new Request(ORIGIN + '/me'), env, deps ?? { cache: null });
   expect(r.status).toBe(200);
   return r.headers.get('set-cookie').split(';')[0];
+}
+
+// A signed-in person's session cookie (what login.flisk.si's sign-in ends with), as the shared file makes it.
+export async function signedCookie(env, login = 'octo', id = 42) {
+  return (await auth.cookie({ PUBLIC_ORIGIN: ORIGIN, ...env }, { login, id })).split(';')[0];
 }
 
 // An API call as that visitor: a same-origin JSON POST when there is a body, else a GET.

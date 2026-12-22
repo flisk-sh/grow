@@ -1,6 +1,7 @@
 // The cabinet at /me: your sites, the people talking about the problem each one solves (social listening), and where
-// you listed it. A visitor gets a cabinet in this browser at once (signed cookie); GitHub sign-in keeps it across
-// browsers and moves the browser's sites into the account. Nothing is posted or sent for anyone.
+// you listed it. A visitor gets a cabinet in this browser at once (grow's own small signed cookie, `grow_s`, which only
+// ever holds an anonymous id); sign-in through login.flisk.si (the shared flisk-session.js) keeps it across browsers and
+// moves the browser's sites into the account. Nothing is posted or sent for anyone.
 import { trimEndChars } from './textutil.js';
 import { httpUrl, LISTINGS, profileOf } from './plan.js';
 import { listen, mentions, notOwn, parseKeywords, redditSearch } from './listen.js';
@@ -8,11 +9,14 @@ import { CSS } from './page.js';
 import { LOGO_BODY, LOGO_HEAD } from './ui-shared.js';
 import { findListings } from './found.js';
 import { findRepo, jobsFor, postJobs } from './jobs.js';
-import { verifyLoginToken } from './login-token.js';
+import { fliskSession } from './flisk-session.js';
 import { nextPage } from './next.js';
 
-const COOKIE = 'grow_s';
-const MAX_AGE_S = 30 * 86400; // the cookie and the longest a token is accepted, from when it was issued
+const COOKIE = 'grow_s'; // the anonymous cookie only; a signed-in person has the shared __Host-flisk_grow cookie
+const MAX_AGE_S = 30 * 86400; // the anonymous cookie, and the longest its token is accepted, from when it was issued
+export const auth = fliskSession({ slug: 'grow', days: 30 });
+// The shared file needs the site's address. A copy that does not set PUBLIC_ORIGIN uses the address of the request.
+const sessionEnv = (env, req) => (env.PUBLIC_ORIGIN ? env : { ...env, PUBLIC_ORIGIN: new URL(req.url).origin });
 const LISTEN_EVERY_MS = 10 * 60e3;
 const MAX_SITES = 10;
 const MAX_LEADS = 300;
@@ -29,9 +33,14 @@ async function sign(secret, value) {
 const cookieOf = (req, name) => (req.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(name + '='))?.slice(name.length + 1) || '';
 const setCookie = (name, v, maxAge) => `${name}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
-// A token is "<id>.<iat>.<mac>": iat is the issue time in seconds and the mac covers both. Tokens from before iat
-// existed are "<id>.<mac>"; they are still accepted, and expire with their browser cookie (issued a year ahead).
-export async function userId(req, env) {
+// The anonymous id of this browser, or ''. A token is "<id>.<iat>.<mac>": iat is the issue time in seconds and the mac
+// covers both. Tokens from before iat existed are "<id>.<mac>"; they are still accepted, and expire with their browser
+// cookie (issued a year ahead). Only ids that start with `a_` count: the account ids this cookie used to hold are gone.
+async function anonId(req, env) {
+  const id = await anonToken(req, env);
+  return id.startsWith('a_') ? id : '';
+}
+async function anonToken(req, env) {
   let raw = '';
   try { raw = decodeURIComponent(cookieOf(req, COOKIE)); } catch { return ''; } // a malformed %-escape is no session
   const parts = raw.split('.');
@@ -47,13 +56,17 @@ export async function userId(req, env) {
   if (age > MAX_AGE_S * 1000 || age < -60e3) return ''; // too old, or issued in the future beyond a minute of clock skew
   return mac === await sign(env.SESSION_SECRET, `${id}.${iat}`) ? id : '';
 }
+// Who this request is: `gh_<GitHub number>` for a signed-in person, else the anonymous id of this browser, else ''.
+export async function userId(req, env) {
+  const person = await auth.read(req, sessionEnv(env, req));
+  return person ? `gh_${person.id}` : anonId(req, env);
+}
 async function sessionCookie(env, id) {
   const iat = Math.floor(Date.now() / 1000);
   return setCookie(COOKIE, encodeURIComponent(`${id}.${iat}.${await sign(env.SESSION_SECRET, `${id}.${iat}`)}`), MAX_AGE_S);
 }
 
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-const signInReady = (env) => Boolean((env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) || (env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET));
 
 async function siteOf(env, uid, id) {
   return uid ? env.DB.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').bind(id, uid).first() : null;
@@ -69,21 +82,19 @@ async function keywordsFor(env, url) {
   return { keywords: name, plan };
 }
 
-// A signed-in person (from GitHub directly or from login.flisk.si): their browser's sites move into the account and
-// a long cookie keeps them signed in. `who` is { id, login }, id being GitHub's number.
+// A signed-in person from login.flisk.si: their browser's sites move into the account and the shared session cookie keeps
+// them signed in. `who` is { id, login }, id being GitHub's number. The anonymous cookie is dropped: its sites are theirs now.
 async function finishSignIn(req, env, who) {
-  if (!who?.id || !who?.login) return new Response(null, { status: 302, headers: { location: '/me?signin=failed' } });
-  if (!env.SESSION_SECRET) return json(503, { error: 'The cabinet is not set up on this server yet.' });
+  const site = sessionEnv(env, req);
   const id = `gh_${who.id}`;
-  const before = await userId(req, env);
+  const before = await anonId(req, env);
   const stmts = [env.DB.prepare('INSERT INTO users (id, login, created) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET login = excluded.login').bind(id, String(who.login).slice(0, 60), Date.now())];
   // The sites made in this browser before sign-in move into the account.
   if (before.startsWith('a_')) stmts.push(env.DB.prepare('UPDATE sites SET user_id = ? WHERE user_id = ?').bind(id, before));
   await env.DB.batch(stmts);
-  const h = new Headers({ location: '/me' });
-  h.append('set-cookie', await sessionCookie(env, id));
-  h.append('set-cookie', setCookie('grow_state', '', 0));
-  return new Response(null, { status: 302, headers: h });
+  const res = await auth.finish(site, who, '/me');
+  res.headers.append('set-cookie', setCookie(COOKIE, '', 0));
+  return res;
 }
 
 // Routes under /me, /auth and /api/me|sites|leads|listings. Returns null when the path is not the cabinet's.
@@ -91,7 +102,6 @@ export async function cabinet(req, env, deps = {}) {
   const url = new URL(req.url);
   const path = url.pathname;
   const fetchImpl = deps.fetch || fetch;
-  const origin = env.PUBLIC_ORIGIN || url.origin;
 
   // /me is the Astryx page (the app draws the cabinet); the previous design stays at /classic/me.
   if (req.method === 'GET' && (path === '/me' || path === '/classic/me')) {
@@ -102,43 +112,28 @@ export async function cabinet(req, env, deps = {}) {
     return new Response(classic ? cabinetPage() : nextPage({ index: false, bare: true }), { headers });
   }
 
-  // GitHub sign-in (an OAuth app with callback <origin>/auth/callback).
+  // Sign-in through login.flisk.si: one Flisk sign-in for every site, no GitHub app or secret of our own.
   if (path === '/auth/start') {
-    // One Flisk sign-in for every site (login.flisk.si): no GitHub app or secret of our own, only its public key.
-    if (env.LOGIN_PUBLIC_KEY) {
-      const s = rand(12);
-      const back = new URL('/auth/done', origin);
-      back.searchParams.set('s', s);
-      return new Response(null, { status: 302, headers: { location: `${env.LOGIN_ORIGIN || 'https://login.flisk.si'}/start?return=${encodeURIComponent(back.href)}`, 'set-cookie': setCookie('grow_state', s, 600) } });
-    }
-    if (!signInReady(env)) return json(503, { error: 'GitHub sign-in is not set up yet.' });
-    const state = rand(12);
-    const u = new URL('https://github.com/login/oauth/authorize');
-    u.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
-    u.searchParams.set('redirect_uri', `${origin}/auth/callback`);
-    u.searchParams.set('scope', '');
-    u.searchParams.set('state', state);
-    return new Response(null, { status: 302, headers: { location: u.href, 'set-cookie': setCookie('grow_state', state, 600) } });
-  }
-  if (path === '/auth/callback') {
-    const code = url.searchParams.get('code');
-    if (!signInReady(env) || !code || url.searchParams.get('state') !== cookieOf(req, 'grow_state')) return new Response(null, { status: 302, headers: { location: '/me?signin=failed' } });
-    const tok = await fetchImpl('https://github.com/login/oauth/access_token', { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: `${origin}/auth/callback` }) }).then((r) => r.json()).catch(() => null);
-    const gh = tok?.access_token ? await fetchImpl('https://api.github.com/user', { headers: { authorization: `Bearer ${tok.access_token}`, 'user-agent': 'flisk-grow', accept: 'application/vnd.github+json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
-    return finishSignIn(req, env, gh);
+    if (!auth.ready(env)) return json(503, { error: 'Sign-in is not set up yet.' });
+    return auth.start(req, sessionEnv(env, req), { next: '/me' });
   }
   if (path === '/auth/done') {
-    const who = env.LOGIN_PUBLIC_KEY && url.searchParams.get('s') === cookieOf(req, 'grow_state') ? await verifyLoginToken(url.searchParams.get('flisk_token'), env.LOGIN_PUBLIC_KEY, origin, deps.now) : null;
-    return who ? finishSignIn(req, env, who) : new Response(null, { status: 302, headers: { location: '/me?signin=failed' } });
+    const site = sessionEnv(env, req);
+    if (!auth.ready(env)) return auth.failed(site, '/me?signin=failed');
+    const { user } = await auth.done(req, site, deps.now);
+    return user ? finishSignIn(req, env, user) : auth.failed(site, '/me?signin=failed');
   }
   if (path === '/auth/out') {
-    return new Response(null, { status: 302, headers: { location: '/me', 'set-cookie': setCookie(COOKIE, '', 0) } });
+    const headers = new Headers({ location: '/me' });
+    headers.append('set-cookie', auth.signOut(sessionEnv(env, req)));
+    headers.append('set-cookie', setCookie(COOKIE, '', 0));
+    return new Response(null, { status: 302, headers });
   }
 
   if (!/^\/api\/(me|sites|leads|listings)(\/|$)/.test(path)) return null;
   if (!env.SESSION_SECRET) return json(503, { error: 'The cabinet is not set up on this server yet.' });
   // Writes come only from this site's own page.
-  if (req.method !== 'GET' && req.headers.get('origin') && req.headers.get('origin') !== url.origin) return json(403, { error: 'Not allowed from another site.' });
+  if (req.method !== 'GET' && !auth.fromOurPages(req, sessionEnv(env, req))) return json(403, { error: 'Not allowed from another site.' });
   const uid = await userId(req, env);
   if (!uid) return json(401, { error: 'Open grow.flisk.si/me to start your cabinet.' });
   const sent = req.method === 'POST' ? await req.json().catch(() => null) : null;
@@ -150,7 +145,7 @@ export async function cabinet(req, env, deps = {}) {
       (SELECT COUNT(*) FROM leads l WHERE l.site_id = s.id AND l.status = 'new') AS new_leads,
       (SELECT COUNT(*) FROM listings x WHERE x.site_id = s.id AND x.status != 'todo') AS listed
       FROM sites s WHERE s.user_id = ? ORDER BY s.created DESC`).bind(uid).all();
-    return json(200, { user: user ? { login: user.login } : null, signIn: signInReady(env), sites, listings: LISTINGS.map((l) => ({ name: l.name, url: l.url, why: l.why })) });
+    return json(200, { user: user ? { login: user.login } : null, signIn: auth.ready(env), sites, listings: LISTINGS.map((l) => ({ name: l.name, url: l.url, why: l.why })) });
   }
 
   if (req.method === 'POST' && path === '/api/sites') {

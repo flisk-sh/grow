@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { listen, mentions, parseKeywords } from '../src/listen.js';
 import { fakeD1 } from './fake-d1.js';
-import { apiCall, hostOf, sessionCookie } from './fixtures.js';
+import { apiCall, hostOf, sessionCookie, signedCookie } from './fixtures.js';
 
 const now = Date.now();
 const hn = { hits: [{ objectID: '1', title: 'Need a readme checker', author: 'ann', created_at_i: Math.floor(now / 1000) - 3600 }, { objectID: '2', title: 'old', author: 'bob', created_at_i: 1 }] };
@@ -151,7 +151,7 @@ describe('cabinet', () => {
     const c = issued.split(';')[0];
     const out = await handle(new Request(`${O}/auth/out`, { headers: { cookie: c } }), e, deps);
     expect(out.status).toBe(302);
-    const cleared = out.headers.get('set-cookie');
+    const cleared = out.headers.getSetCookie().find((x) => x.startsWith('grow_s='));
     const attrs = (s) => s.split(';').slice(1).map((a) => a.trim()).filter((a) => !a.startsWith('Max-Age')).sort();
     expect(cleared.split(';')[0]).toBe('grow_s=');
     expect(attrs(cleared)).toEqual(attrs(issued));
@@ -172,18 +172,17 @@ describe('cabinet', () => {
     expect(d.site.keywords).toBe('ci is slow, flaky tests');
     expect(d.site.plan_id).toBe('aaaaaaaaaaaa');
   });
-  test('GitHub sign-in moves the browser sites into the account', async () => {
-    const e = { ...env(), GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'sec' };
+  test('a write with no Origin and no Referer is refused, one from this site works', async () => {
+    const e = env();
     const c = await session(e);
-    await call(e, c, '/api/sites', { url: 'https://mine.example/' });
-    const start = await handle(new Request(`${O}/auth/start`), e, {});
-    const state = new URL(start.headers.get('location')).searchParams.get('state');
-    const ghFetch = async (u) => hostOf(u) === 'github.com' ? new Response('{"access_token":"t"}') : new Response('{"id":42,"login":"octo"}');
-    const cb = await handle(new Request(`${O}/auth/callback?code=x&state=${state}`, { headers: { cookie: `${c}; grow_state=${state}` } }), e, { fetch: ghFetch, cache: null });
-    expect(cb.status).toBe(302);
-    const signed = cb.headers.getSetCookie().find((x) => x.startsWith('grow_s=')).split(';')[0];
-    const me = await (await call(e, signed, '/api/me')).json();
-    expect(me.user.login).toBe('octo');
-    expect(me.sites.map((s) => s.url)).toEqual(['https://mine.example/']);
+    const bare = await handle(new Request(`${O}/api/sites`, { method: 'POST', headers: { cookie: c, 'content-type': 'application/json' }, body: '{"url":"https://x.example/"}' }), e, { fetch: fakeFetch, cache: null });
+    expect(bare.status).toBe(403);
+    expect((await call(e, c, '/api/sites', { url: 'https://x.example/' })).status).toBe(200);
+  });
+  test('writes work with the shared session cookie', async () => {
+    const e = env();
+    const c = await signedCookie(e);
+    expect((await call(e, c, '/api/sites', { url: 'https://mine.example/' })).status).toBe(200);
+    expect((await (await call(e, c, '/api/me')).json()).sites.map((x) => x.url)).toEqual(['https://mine.example/']);
   });
 });
