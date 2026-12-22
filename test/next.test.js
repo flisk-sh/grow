@@ -36,7 +36,7 @@ describe('the Astryx pages', () => {
     expect(t).toContain(NEXT_JS_PATH);
     expect(t).toContain(NEXT_CSS_PATH);
     expect(t).not.toMatch(/\/auth\/|Sign in/);
-    expect(r.headers.get('content-security-policy')).toContain("font-src 'self'");
+    expect(r.headers.get('content-security-policy')).toContain("font-src 'self' https://flisk.si");
   });
 
   test('/next and its sub-paths redirect to the same page at /', async () => {
@@ -78,7 +78,7 @@ describe('the cabinet in the new design', () => {
     expect(html).toContain('noindex');
     expect(html).not.toContain("data-next-cta"); // the old cabinet header is gone
     expect(res.headers.get('set-cookie')).toMatch(/^grow_s=a_/);
-    expect(res.headers.get('content-security-policy')).toContain("font-src 'self'");
+    expect(res.headers.get('content-security-policy')).toContain("font-src 'self' https://flisk.si");
   });
   test('the old cabinet stays at /classic/me', async () => {
     const res = await handle(new Request('https://grow.flisk.si/classic/me'), { DB: fakeD1(), SESSION_SECRET: 'test-secret' }, { cache: null });
