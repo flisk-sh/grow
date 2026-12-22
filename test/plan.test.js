@@ -107,6 +107,11 @@ describe('plan', () => {
     expect(JSON.parse(model.calls[0].init.body).messages[1].content).toContain("The maker's other pages: GitHub https://github.com/acme/tool");
     const busy = await makePlan('https://a.com/', { fetch: page, model: fakeFetch({ modelStatus: 429, modelError: 'Daily budget used' }), citable: fakeFetch(), key: 'k', links: ['https://x.com/acme'] });
     expect(busy.fallback.links).toEqual(['https://x.com/acme']);
+
+    // The free models behind Inference being busy is the same as the budget being out: the general plan, not an error.
+    const slow = await makePlan('https://a.com/', { fetch: page, model: fakeFetch({ modelStatus: 503, modelError: 'the free models are busy; try again in a minute' }), citable: fakeFetch(), key: 'k', links: ['https://x.com/acme'] });
+    expect(slow.error).toBe('busy');
+    expect(slow.fallback.links).toEqual(['https://x.com/acme']);
   });
 
   test('makePlan calls the model and Citable through the given functions', async () => {
