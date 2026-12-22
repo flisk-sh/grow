@@ -9,7 +9,7 @@ import { nextAsset, nextPage, notFoundPage } from './next.js';
 import { cabinet } from './cabinet.js';
 import { clicks } from './clicks.js';
 import { withSecurityHeaders } from './security-headers.js';
-import { TOUCH_ICON_PNG } from './touch-icon.js';
+import { ICON_SVG, TOUCH_PNG_BASE64 } from './icon.js';
 import { OG_IMAGE_PNG } from './og-image.js';
 import { sendTrace, traced } from './trace.js';
 
@@ -44,7 +44,7 @@ const LLMS = `# Flisk Grow
 - API: POST https://grow.flisk.si/api/plan with {"url": "https://..."} answers {"id", "plan"}; GET /api/plan/<id> reads a saved plan.
 - Saved plans live at https://grow.flisk.si/p/<id> for 30 days.
 `;
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0b0b0d"/><path d="M14 46 L28 32 L36 40 L50 22" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="square"/><path d="M40 20 H52 V32" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="square"/></svg>';
+const TOUCH_ICON_PNG = Uint8Array.from(atob(TOUCH_PNG_BASE64), (c) => c.charCodeAt(0));
 
 // Per-visitor limit kept in the Cache API (free, no writes counted). Not exact under races, which is fine for a guard.
 // What a shared plan's page shows before it loads: the host and a one-line summary. Null when the plan is gone or old.
@@ -84,7 +84,7 @@ async function route(req, env, deps = {}) {
   if (path === '/.well-known/security.txt') return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
   if (path === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml', 'cache-control': STATIC_CACHE } });
   if (path === '/llms.txt') return new Response(LLMS, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
-  if (path === '/icon.svg' || path === '/favicon.ico') return new Response(ICON, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
+  if (path === '/icon.svg' || path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
   if (path === '/apple-touch-icon.png') return new Response(TOUCH_ICON_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
   if (path === '/og.png') return new Response(OG_IMAGE_PNG, { headers: { 'content-type': 'image/png', 'cache-control': STATIC_CACHE } });
   if (path === '/health') return json(200, { ok: true });
@@ -95,7 +95,7 @@ async function route(req, env, deps = {}) {
     const hit = cacheable && await cache.match(req);
     if (hit) return hit;
     const r = await fetchImpl(`https://icons.duckduckgo.com/ip3/${lm[1]}.ico`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
-    const res = new Response(r?.ok ? r.body : ICON, { headers: { 'content-type': r?.ok ? (r.headers.get('content-type') || 'image/x-icon') : 'image/svg+xml', 'cache-control': 'public, max-age=604800' } });
+    const res = new Response(r?.ok ? r.body : ICON_SVG, { headers: { 'content-type': r?.ok ? (r.headers.get('content-type') || 'image/x-icon') : 'image/svg+xml', 'cache-control': 'public, max-age=604800' } });
     if (cacheable && r?.ok) await cache.put(req, res.clone());
     return res;
   }

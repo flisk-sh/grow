@@ -19,3 +19,12 @@ test('the touch icon is a cached 180x180 PNG', async () => {
   expect(res.headers.get('cache-control')).toContain('max-age=86400');
   expect(dims(new Uint8Array(await res.arrayBuffer()))).toEqual([180, 180]);
 });
+
+test('/icon.svg and /favicon.ico serve the delivered icon file', async () => {
+  const { ICON_SVG } = await import('../src/icon.js');
+  for (const p of ['/icon.svg', '/favicon.ico']) {
+    const res = await get(p);
+    expect(res.headers.get('content-type')).toMatch(/^image\/svg\+xml/);
+    expect(await res.text()).toBe(ICON_SVG);
+  }
+});
