@@ -142,9 +142,8 @@ Grow is a Cloudflare Worker (`flisk-grow`). It uses D1 (`flisk-grow`) and servic
 | --- | --- | --- |
 | `PLANS_PER_VISITOR`, `PLANS_PER_DAY` | `wrangler.toml` `[vars]` | Plans a day per visitor and in all. Code defaults: 3 and 20. |
 | `INFERENCE_KEY` | secret | A key from inference.flisk.si. |
-| `SESSION_SECRET` | secret | A long random string. Signs the cabinet session. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | secret, optional | GitHub sign-in for the cabinet. The OAuth app callback is `https://grow.flisk.si/auth/callback`. |
-| `LOGIN_PUBLIC_KEY` | `wrangler.toml` `[vars]` | Sign-in through login.flisk.si. |
+| `SESSION_SECRET` | secret | A long random string. Signs the cabinet cookies: the signed-in session `__Host-flisk_grow` and the anonymous `grow_s`. |
+| `LOGIN_PUBLIC_KEY` | `wrangler.toml` `[vars]` | Sign-in through login.flisk.si: the public half of its signing key. No GitHub app or secret of our own. |
 
 Deploy:
 

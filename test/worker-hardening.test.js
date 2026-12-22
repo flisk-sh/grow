@@ -25,11 +25,12 @@ describe('cabinet input handling', () => {
     const r = await handle(new Request(`${O}/api/me`, { headers: { cookie: 'grow_s=%E0%A4%A' } }), e, opts);
     expect(r.status).toBe(401);
   });
-  test('GitHub sign-in without SESSION_SECRET answers 503', async () => {
-    const f = async (u) => String(u).includes('access_token') ? Response.json({ access_token: 't' }) : Response.json({ id: 1, login: 'a' });
-    const e2 = { DB: fakeD1(), GITHUB_CLIENT_ID: 'i', GITHUB_CLIENT_SECRET: 's' };
-    const r = await handle(new Request(`${O}/auth/callback?code=c&state=z`, { headers: { cookie: 'grow_state=z' } }), e2, { fetch: f, cache: null });
-    expect(r.status).toBe(503);
+  test('sign-in without SESSION_SECRET answers 503, and /auth/done starts no session', async () => {
+    const e2 = { DB: fakeD1(), LOGIN_PUBLIC_KEY: 'k' };
+    expect((await handle(new Request(`${O}/auth/start`), e2, opts)).status).toBe(503);
+    const r = await handle(new Request(`${O}/auth/done?s=z&flisk_token=t`, { headers: { cookie: '__Host-flisk_grow_state=z.%2Fme' } }), e2, opts);
+    expect(r.headers.get('location')).toBe('/me?signin=failed');
+    expect(r.headers.getSetCookie().some((x) => x.startsWith('__Host-flisk_grow='))).toBe(false);
   });
 });
 

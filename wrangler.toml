@@ -6,6 +6,7 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 
 [vars]
+# The public half of login.flisk.si's signing key (https://login.flisk.si/key). Not a secret.
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 # Every model call goes through inference.flisk.si (binding below). Each plan is three calls, so PLANS_PER_DAY caps
 # how much of inference's budget grow can use in a day.
@@ -42,9 +43,8 @@ crons = ["17 3 * * *"]
 pattern = "grow.flisk.si"
 custom_domain = true
 
-# Sign-in through login.flisk.si (flisk-sh/login): set LOGIN_PUBLIC_KEY to the value login.flisk.si/key shows and
-# no GitHub app or secret is needed here. Without it, grow falls back to its own GitHub app (GITHUB_CLIENT_ID/SECRET).
-# LOGIN_ORIGIN defaults to https://login.flisk.si.
+# Sign-in goes through login.flisk.si (src/flisk-session.js, shared by every Flisk site). It needs LOGIN_PUBLIC_KEY (above) and
+# the secret SESSION_SECRET, and no GitHub app. LOGIN_ORIGIN defaults to https://login.flisk.si, PUBLIC_ORIGIN to the request's origin.
 
 [observability]
 enabled = true

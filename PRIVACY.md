@@ -12,8 +12,13 @@ Not found in the code.
 
 The app sets these cookies:
 
-- `grow_s`: kept for 30 days
-- `grow_state`: kept for 600 seconds
+- `grow_s`: the anonymous id of your browser's cabinet, kept for 30 days
+- `__Host-flisk_grow`: keeps you signed in, for 30 days
+- `__Host-flisk_grow_state`: protects the sign-in, for 600 seconds
+
+## Signing in
+
+Sign-in goes through login.flisk.si, which uses github.com (GitHub). This site only gets your GitHub name and number back.
 
 ## Other services
 
