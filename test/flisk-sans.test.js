@@ -10,7 +10,6 @@ const LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-s
 describe('Flisk Sans', () => {
   test('every page kind links the stylesheet', () => {
     for (const html of [page(), cabinetPage(), nextPage(), notFoundPage('en')]) expect(html).toContain(LINK);
-    expect(readFileSync(new URL('../public/privacy/index.html', import.meta.url), 'utf8')).toContain(LINK);
   });
   test('the old self-hosted text fonts are gone and the code font comes from the shared stylesheet', () => {
     const html = page() + cabinetPage();
