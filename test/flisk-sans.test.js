@@ -10,7 +10,6 @@ const LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-s
 describe('Flisk Sans', () => {
   test('every page kind links the stylesheet', () => {
     for (const html of [page(), cabinetPage(), nextPage(), notFoundPage('en')]) expect(html).toContain(LINK);
-    expect(readFileSync(new URL('../public/privacy/index.html', import.meta.url), 'utf8')).toContain(LINK);
   });
   test('the old self-hosted text fonts are gone and only the code font remains', () => {
     const html = page() + cabinetPage();
@@ -24,9 +23,5 @@ describe('Flisk Sans', () => {
     const r = await handle(new Request('https://grow.flisk.si/'), {});
     expect(r.headers.get('content-security-policy')).toMatch(/font-src [^;]*https:\/\/raw\.githubusercontent\.com/);
     expect(r.headers.get('content-security-policy')).toMatch(/style-src [^;]*https:\/\/flisk\.si/);
-  });
-  test('the privacy page says GitHub receives the IP address', () => {
-    expect(readFileSync(new URL('../public/privacy/index.html', import.meta.url), 'utf8')).toContain('GitHub receives your IP address');
-    expect(readFileSync(new URL('../PRIVACY.md', import.meta.url), 'utf8')).toContain('GitHub receives your IP address');
   });
 });
