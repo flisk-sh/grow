@@ -1,3 +1,6 @@
+/* Flisk Sans (flisk.si/assets/fonts/flisk-sans.css) is the text and heading face: text 400, headlines 450 with -0.016em. */
+[data-astryx-theme]{--font-family-body:"Flisk Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-family-heading:"Flisk Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--text-heading-1-weight:450;--text-heading-2-weight:450;--text-heading-3-weight:450;--text-heading-4-weight:450;--text-heading-5-weight:450;--text-heading-6-weight:450}
+h1,h2,h3,h4,h5,h6{letter-spacing:-.016em}
 html,body{height:100%;margin:0}
 /* The shared Flisk bar sits above the app in the body: the app takes the height that is left, not the whole window,
    or its last 64px are under the fold with no way to scroll to them. */
@@ -26,7 +29,7 @@ body>*{flex:none}
 .is-home{--color-background-surface:light-dark(#fcfdfc,#111112);--color-background-card:light-dark(#fff,#19191b);--radius-container:16px;--radius-element:10px;--radius-inner:6px;--lift:light-dark(rgba(16,66,40,.16),rgba(0,0,0,.55))}
 .home{padding:0 20px 40px}
 .hero{max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;padding:clamp(12px,4vh,44px) 0 0;text-align:center}
-.hero h1{margin:0;font-family:var(--font-family-heading);font-size:clamp(40px,5.6vw,66px);line-height:1.04;letter-spacing:-.035em;font-weight:600;text-wrap:balance;color:var(--color-text-primary)}
+.hero h1{margin:0;font-family:var(--font-family-heading);font-size:clamp(40px,5.6vw,66px);line-height:1.04;letter-spacing:-.016em;font-weight:450;text-wrap:balance;color:var(--color-text-primary)}
 .hero-lead{margin:18px auto 0;max-width:34em;font-size:clamp(17px,1.5vw,19px);line-height:1.5;color:var(--color-text-secondary);text-wrap:balance}
 .hero form{margin-top:30px}
 .url-bar,.hero .url-row{display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;text-align:left}

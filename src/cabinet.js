@@ -106,8 +106,8 @@ export async function cabinet(req, env, deps = {}) {
   // /me is the Astryx page (the app draws the cabinet); the previous design stays at /classic/me.
   if (req.method === 'GET' && (path === '/me' || path === '/classic/me')) {
     const classic = path === '/classic/me';
-    const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si; frame-ancestors 'none'" };
-    if (!classic) headers['content-security-policy'] = headers['content-security-policy'].replace("font-src 'self'", "font-src 'self'").replace("img-src 'self' data: https://flisk.si", "img-src 'self' data: https://flisk.si https://ranker.flisk.si");
+    const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si https://raw.githubusercontent.com; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si; frame-ancestors 'none'" };
+    if (!classic) headers['content-security-policy'] = headers['content-security-policy'].replace("img-src 'self' data: https://flisk.si", "img-src 'self' data: https://flisk.si https://ranker.flisk.si");
     if (env.SESSION_SECRET && !(await userId(req, env))) headers['set-cookie'] = await sessionCookie(env, 'a_' + rand(8));
     return new Response(classic ? cabinetPage() : nextPage({ index: false, bare: true }), { headers });
   }
@@ -395,7 +395,7 @@ export function cabinetPage() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My cabinet · Flisk Grow</title><meta name="robots" content="noindex">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/fonts/fonts-d5314eeb.css">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/fonts/fonts-jetbrainsmono.css">
 <style>${CSS}${CAB_CSS}</style>
 <script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="Find your first customers with a plan made from your link." defer></script>

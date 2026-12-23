@@ -9,7 +9,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const CSS = String.raw`.gaps{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#333)}.gaps h3{margin:0 0 6px}.gaps .btn{margin:6px 8px 0 0}.logo{width:16px;height:16px;vertical-align:-3px;margin-right:6px;border-radius:3px;flex:none;background:#fff;padding:1px;box-sizing:border-box}
 :root{--bg:#eeece5;--bg2:#e5e2d9;--panel:#f6f4ee;--panel2:#e8e5dc;--ink:#121212;--mut:#3d3d42;--faint:#6a6a70;--line:rgba(18,18,18,.13);--line2:rgba(18,18,18,.82);
 --acc:#22c55e;--accink:#04120a;--acctext:#137a3a;--tint:rgba(34,197,94,.12);--red:#be123c;--amber:#9a5300;
---display:"Fraunces",Georgia,"Times New Roman",serif;--font:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
+--display:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0b0d;--bg2:#0f0f12;--panel:#111114;--panel2:#18181c;--ink:#ececf1;--mut:rgba(236,236,241,.7);--faint:rgba(236,236,241,.48);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.62);--acctext:#6ee7a0;--red:#fb7185;--amber:#f5c26b;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#0b0b0d;--bg2:#0f0f12;--panel:#111114;--panel2:#18181c;--ink:#ececf1;--mut:rgba(236,236,241,.7);--faint:rgba(236,236,241,.48);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.62);--acctext:#6ee7a0;--red:#fb7185;--amber:#f5c26b;color-scheme:dark}
 *{box-sizing:border-box}
@@ -194,7 +194,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opa
 }
 /* ---- The Grow Gazette: broadsheet look ---- */
 :root{--bg:#f3efe3;--bg2:#ebe6d6;--panel:#f8f5ea;--panel2:#ebe6d6;--ink:#161412;--mut:#3b362d;--faint:#5d574b;--line:rgba(22,20,18,.2);--line2:#161412;--red:#b4281e;--acctext:#137a3a;--tint:rgba(34,197,94,.14);
---display:"Playfair Display",Georgia,"Times New Roman",serif;--font:"Source Serif 4",Georgia,"Times New Roman",serif;--dek:"Old Standard TT",Georgia,serif}
+--display:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--dek:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17150f;--bg2:#1e1b14;--panel:#1c1a13;--panel2:#26231a;--ink:#efe9d8;--mut:rgba(239,233,216,.78);--faint:rgba(239,233,216,.55);--line:rgba(239,233,216,.18);--line2:rgba(239,233,216,.75);--red:#ee7a6e;--acctext:#6ee7a0}}
 :root[data-theme=dark]{--bg:#17150f;--bg2:#1e1b14;--panel:#1c1a13;--panel2:#26231a;--ink:#efe9d8;--mut:rgba(239,233,216,.78);--faint:rgba(239,233,216,.55);--line:rgba(239,233,216,.18);--line2:rgba(239,233,216,.75);--red:#ee7a6e;--acctext:#6ee7a0}
 body{font:16px/1.6 var(--font);background-image:radial-gradient(var(--line) .6px,transparent .7px);background-size:5px 5px;background-attachment:scroll}
@@ -286,7 +286,7 @@ form .btn.paste{border-width:1px 0 1px 1px;background:var(--panel2);height:48px}
 .rw .ib svg.i{width:13px;height:13px;stroke-width:1.75}
 .rw .t .fb{padding-left:0;border-left:0;margin-left:0}
 /* readability pass: solid paper, upright serif for reading, bigger and darker small text */
-:root{--mut:#26221b;--faint:#454035;--dek:"Source Serif 4",Georgia,serif}
+:root{--mut:#26221b;--faint:#454035;--dek:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--mut:rgba(239,233,216,.92);--faint:rgba(239,233,216,.76);--line:rgba(239,233,216,.22)}}
 :root[data-theme=dark]{--mut:rgba(239,233,216,.92);--faint:rgba(239,233,216,.76);--line:rgba(239,233,216,.22)}
 body{background-image:none;font-size:17px;line-height:1.65}
@@ -312,8 +312,8 @@ footer,.jtab,.pn .ph,.rw .m,.jtab .pg{letter-spacing:.04em}
 .pn .ph{font-size:11.5px}
 .rw{font-size:14.5px}.rw .t small{color:var(--mut)}
 .cool-tick div{font-size:12px;letter-spacing:.04em}
-/* one type system: Fraunces headlines + Source Serif text, three sizes (17 text, 14 small, 12 tiny caps) */
-:root{--mono:"Source Serif 4",Georgia,serif;--font:"Source Serif 4",Georgia,serif}
+/* one type system: Flisk Sans for headlines and text, three sizes (17 text, 14 small, 12 tiny caps) */
+:root{--mono:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 form input,.aboutme,.brief,.brief input{font-family:var(--font)!important;font-size:16px!important}
 .navr a,.btn,.kicker,.dateline,.byline,.proof li,.socials,.soc,.soc em,.status,.prog .meta,section h2::before,.band h4,.grid h3,.pn .ph,.rw .m,.fb,.fb .chip,.cool-tick div,.example-link,.brief summary,.band li small,.rw .t small,.rw,.mast .tag,.jtab,.jtab small,.score small{font-size:14px!important;letter-spacing:.03em!important;font-weight:600}
 .rw,.band li small,.rw .t small,.mast .tag,.proof li,.status,.socials,.brief summary{font-weight:400}
@@ -347,6 +347,10 @@ form input,.aboutme,.brief,.brief input{font-family:var(--font)!important;font-s
  .rw:hover .ra>.ib,.rw:focus-within .ra>.ib,.rw.open .ra>.ib,.rw:hover .fb,.rw:focus-within .fb,.rw.open .fb{opacity:1;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Flisk Sans: text 400, headlines 450 with -0.016em. Code stays in JetBrains Mono. */
+h1,h2,h3,.brand,.mast .name,.nav .brand,.hero h1,section h2,.jhead h2,.jlead h3,.score b,.big,.pitch,.rw .t b,.band li::before,.grid p::first-letter,.fs:first-child b{font-weight:450!important;letter-spacing:-.016em}
+.jlead .say{font-style:normal}
+.code,pre,code{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:500}
 `;
 
 // Runs in the browser. No template placeholders and no backslashes inside, on purpose.
@@ -1003,7 +1007,7 @@ export function page({ planId = '', prefill = '', share = null } = {}) {
 <meta name="description" content="Paste a link to what you made. Get who would buy it, where they are, 5 email drafts, 3 post drafts, an AI search check and where to list it. Free, no sign-in.">
 <meta property="og:title" content="${esc(ogTitle)}"><meta property="og:description" content="${esc(ogDesc)}"><meta property="og:type" content="website"><meta property="og:url" content="https://grow.flisk.si${planId === 'example' ? '/example' : planId ? '/p/' + planId : '/'}">${OG_IMAGE_TAGS}
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://grow.flisk.si/">
-<link rel="stylesheet" href="/fonts/fonts-bff13003.css">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/fonts/fonts-jetbrainsmono.css">
 <style>${CSS}</style>
 <script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="Find your first customers with a plan made from your link." defer></script>

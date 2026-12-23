@@ -55,14 +55,14 @@ describe('the Astryx pages', () => {
     expect((await s.get('/example')).status).toBe(200);
   });
 
-  test('the built files are served long-cached, fonts as woff2', async () => {
+  test('the built files are served long-cached, with no font files bundled', async () => {
     const s = setup();
     const js = await s.get(NEXT_JS_PATH);
     expect(js.headers.get('content-type')).toContain('javascript');
     expect(js.headers.get('cache-control')).toContain('immutable');
     expect((await s.get(NEXT_CSS_PATH)).headers.get('content-type')).toContain('css');
-    const font = Object.keys(NEXT_FONTS)[0];
-    expect((await s.get(font)).headers.get('content-type')).toBe('font/woff2');
+    // The theme's own font files are no longer bundled: Flisk Sans loads from flisk.si.
+    expect(Object.keys(NEXT_FONTS)).toEqual([]);
     expect((await s.get('/_app/nope.js')).status).toBe(404);
   });
 });
