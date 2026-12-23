@@ -68,7 +68,7 @@ ${THEME_COLORS}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${OG_LOCALE[lang] ? `<meta property="og:locale" content="${OG_LOCALE[lang]}">` : ''}<meta property="og:url" content="${shareUrl}">${OG_IMAGE_TAGS}
 ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="canonical" href="${canonical}">${index && home ? hreflangLinks() : ''}
 ${ICONS}
-<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="${NEXT_CSS_PATH}">${home ? jsonLd(S, canonical, lang) : ''}
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2"><link rel="stylesheet" href="${NEXT_CSS_PATH}">${home ? jsonLd(S, canonical, lang) : ''}
 <script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="${esc(S.barText)}" defer></script>
 <div id="root">${planId || share || bare ? '' : skeleton(S, T, lang)}</div>
@@ -82,7 +82,7 @@ export function notFoundPage(lang) {
   const S = SHELL[lang];
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${THEME_COLORS}<title>${esc(S.missingPage)} · Flisk Grow</title><meta name="robots" content="noindex, nofollow">${ICONS}
-<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">
 <style>
 :root{color-scheme:light dark;font:100%/1.5 "Flisk Sans",system-ui,sans-serif}
 body{margin:0;background:light-dark(#fff,#0b0b0c);color:light-dark(#181818,#f4f4f5)}

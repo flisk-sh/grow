@@ -5,16 +5,18 @@ import { cabinetPage } from '../src/cabinet.js';
 import { page } from '../src/page.js';
 import { notFoundPage, nextPage } from '../src/next.js';
 
-const LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+const LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">';
 
 describe('Flisk Sans', () => {
   test('every page kind links the stylesheet', () => {
     for (const html of [page(), cabinetPage(), nextPage(), notFoundPage('en')]) expect(html).toContain(LINK);
   });
-  test('the old self-hosted text fonts are gone and only the code font remains', () => {
+  test('the old self-hosted text fonts are gone and the code font comes from the shared stylesheet', () => {
     const html = page() + cabinetPage();
     expect(html).not.toMatch(/fonts-(bff13003|d5314eeb)/);
-    expect(html).toContain('/fonts/fonts-jetbrainsmono.css');
+    expect(html).not.toContain('jetbrainsmono');
+    expect(existsSync(new URL('../public/fonts/fonts-jetbrainsmono.css', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../public/fonts/jetbrainsmono-normal-500-latin.woff2', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../public/fonts/dmsans-normal-400-latin.woff2', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../public/fonts/fraunces-normal-700-latin.woff2', import.meta.url))).toBe(false);
     expect(page()).not.toMatch(/Fraunces|DM Sans|Source Serif|Playfair/);
