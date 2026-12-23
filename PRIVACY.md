@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=50726914 -->
+<!-- gel:privacy facts=242398b5 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
@@ -30,6 +30,7 @@ The app sets this cookie:
 
 The code calls or loads these hosts:
 
+- analytics.flisk.si
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js)
 - traces.flisk.si
