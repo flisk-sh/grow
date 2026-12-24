@@ -11,7 +11,7 @@
     "build": "vite build && bun ../scripts/embed-web.mjs"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.25",
+    "@astryxdesign/core": "0.7.31",
     "@astryxdesign/theme-neutral": "0.7.24",
     "@heroicons/react": "^2.2.0",
     "@stylexjs/stylex": "^0.19.2",
