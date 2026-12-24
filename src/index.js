@@ -190,7 +190,7 @@ async function route(req, env, deps = {}) {
     const links = profileOf(link) ? [] : cleanLinks(body?.links, link);
     // Who it is for, the price, the maker's name: asked before the plan, each optional.
     const brief = profileOf(link) ? null : cleanBrief(body?.brief);
-    const known = about || links.length || brief ? null : await env.DB.prepare("SELECT id, data, created FROM plans WHERE url = ? AND created > ? AND data NOT LIKE '%\"generic\":true%' AND data NOT LIKE '%\"thinEmails\":true%' AND data NOT LIKE '%\"pageRead\":false%' ORDER BY created DESC LIMIT 1").bind(link, Date.now() - DAY_MS).first();
+    const known = about || links.length || brief ? null : await env.DB.prepare("SELECT id, data, created FROM plans WHERE url = ? AND created > ? AND data NOT LIKE '%\"generic\":true%' AND data NOT LIKE '%\"thinEmails\":true%' AND data NOT LIKE '%\"missing\":true%' AND data NOT LIKE '%\"pageRead\":false%' ORDER BY created DESC LIMIT 1").bind(link, Date.now() - DAY_MS).first();
     if (known) return json(200, { id: known.id, created: known.created, plan: JSON.parse(known.data), reused: true });
 
     const perVisitor = Number(env.PLANS_PER_VISITOR) || 3;
@@ -216,7 +216,7 @@ async function route(req, env, deps = {}) {
     if (out.error === 'timeout' && out.fallback) return json(200, { ...(await keep(out.fallback)), generic: true, slow: true });
     if (out.error === 'timeout') return json(504, { error: 'The model took too long to answer. Press the button again in a minute.' });
     // Any other model failure also gives the general playbook: an owner gets something to do, and the trace keeps the fault visible.
-    if (out.error) await sendTrace(env, { route: '/api/plan', kind: out.error === 'busy' ? 'capped' : 'error', why: out.error === 'busy' ? 'the model budget is used up: served the general playbook' : `${out.message}: served the general playbook`, status: 200, expected: 'model', actual: 'playbook' });
+    if (out.error) await sendTrace(env, { route: '/api/plan', kind: out.error === 'busy' ? 'capped' : 'error', why: out.error === 'busy' ? `${/daily|budget/i.test(out.message) ? 'the model budget is used up' : 'the free models are busy'}: served the general playbook` : `${out.message}: served the general playbook`, status: 200, expected: 'model', actual: 'playbook' });
     const general = out.error === 'busy' ? { generic: true } : { generic: true, slow: true };
     if (out.error && profileOf(link)) return json(200, { ...(await keep({ url: link, ...genericFollowers(profileOf(link), about), tools: [] })), ...general });
     if (out.error && out.fallback) return json(200, { ...(await keep(out.fallback)), ...general });

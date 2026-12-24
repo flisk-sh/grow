@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { makePlan } from '../src/plan.js';
+import { isLocal, makePlan } from '../src/plan.js';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
 import { MODEL_PLAN, VISITOR_2, emailDrafts, fakeCache, fakeFetch, hostOf, planRequest } from './fixtures.js';
@@ -72,5 +72,75 @@ describe('pressing the button again after a weaker plan', () => {
     const b = await (await post(env, { fetch: f, cache: fakeCache() }, '127.0.0.1')).json();
     expect(b.reused).toBeUndefined();
     expect(b.id).not.toBe(a.id);
+  });
+});
+
+describe('one of the three model calls fails', () => {
+  // The first three calls are who buys, the emails and the posts. fail: call number -> status; every later call is a second try.
+  const flaky = (fail, message = 'the free models are busy; try again in a minute') => {
+    const base = fakeFetch();
+    const state = { n: 0 };
+    const fn = async (u, init) => {
+      if (hostOf(u) !== 'inference.flisk.si') return base(u, init);
+      const status = fail[++state.n];
+      if (status) return Response.json({ error: { message } }, { status });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ ...MODEL_PLAN, emails: emails(5) }) } }] });
+    };
+    fn.state = state;
+    return fn;
+  };
+
+  test.each([1, 2, 3])('call %i is tried once more, alone, and the plan is whole', async (n) => {
+    const m = flaky({ [n]: 503 });
+    const out = await run(m);
+    expect(m.state.n).toBe(4);
+    expect(out.error).toBeUndefined();
+    expect(out.plan.emails).toHaveLength(5);
+    expect(out.plan.missing).toBeUndefined();
+  });
+
+  test('emails that fail twice are general ones, and the buyers and places stay', async () => {
+    const m = flaky({ 2: 503, 4: 500 });
+    const out = await run(m);
+    expect(m.state.n).toBe(4);
+    expect(out.plan.generic).toBeUndefined();
+    expect(out.plan.buyers).toBe(MODEL_PLAN.buyers);
+    expect(out.plan).toMatchObject({ missing: true, thinEmails: true });
+    expect(out.plan.emails.length).toBeGreaterThan(0);
+  });
+
+  test('without the buyers there is only the general plan, and a used-up day is not asked again', async () => {
+    const twice = flaky({ 1: 503, 4: 503 });
+    expect((await run(twice)).error).toBe('busy');
+    const day = flaky({ 1: 429, 2: 429, 3: 429 }, 'Daily limit reached');
+    expect((await run(day)).error).toBe('busy');
+    expect(day.state.n).toBe(3);
+  });
+
+  test('a plan with general parts is not reused for the next visitor', async () => {
+    const env = { DB: fakeD1(), INFERENCE_KEY: 'k' };
+    const go = (m, ip) => handle(planRequest('https://a.com/', ip), env, { fetch: m, cache: fakeCache() }).then((r) => r.json());
+    const a = await go(flaky({ 3: 503, 4: 503 }), '127.0.0.1');
+    expect(a.plan.missing).toBe(true);
+    expect((await go(flaky({}), VISITOR_2)).id).not.toBe(a.id);
+  });
+});
+
+describe('a place with a street address', () => {
+  const salon = '<html><head><title>Salon Lena</title></head><body><h1>Salon Lena</h1><p>Haircut: 25 euro</p><address>Mestni trg 5, 1000 Ljubljana</address></body></html>';
+  const page = async (u, init) => (hostOf(u) === 'salon.example' ? new Response(salon, { headers: { 'content-type': 'text/html' } }) : fakeFetch()(u, init));
+  test('gets maps and local pages, not launch lists for software', async () => {
+    for (const m of [fakeFetch(), fakeFetch({ modelStatus: 429, modelError: 'Daily limit reached' })]) {
+      const out = await makePlan('https://salon.example/', { fetch: page, model: m, citable: fakeFetch(), key: 'k' });
+      const plan = out.plan ?? out.fallback;
+      expect(plan.listings[0].name).toBe('Google Business Profile');
+      expect(JSON.stringify([plan.listings, plan.promo])).not.toMatch(/Product Hunt|SaaS|SourceForge/);
+    }
+  });
+  test('an address in a footer does not make a software company a shop', () => {
+    expect(isLocal(salon)).toBe(true);
+    expect(isLocal('<main>An app</main><footer><address>Street 5</address></footer>')).toBe(false);
+    expect(isLocal('<address>write to hello@a.com</address>')).toBe(false);
+    expect(isLocal('<script type="application/ld+json">{"@type": "Restaurant"}</script>')).toBe(true);
   });
 });

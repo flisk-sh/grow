@@ -73,7 +73,22 @@ export const LISTINGS = [
 ];
 
 // The listings for one link: the open source lists only when the link is a GitHub repo.
-export const listingsFor = (url) => (githubRepo(url) ? LISTINGS : LISTINGS.filter((l) => !l.repoOnly));
+export const listingsFor = (url, local = false) => (local ? LOCAL_LISTINGS : githubRepo(url) ? LISTINGS : LISTINGS.filter((l) => !l.repoOnly));
+
+// Where the customers of a place with a street address look: a salon has nothing to gain from a launch list for software.
+export const LOCAL_LISTINGS = [
+  { name: 'Google Business Profile', why: 'The box with your hours, photos and reviews in Google Search and Maps. Do this one first.', url: 'https://business.google.com/' },
+  { name: 'Apple Business Connect', why: 'Your card in Apple Maps, for people with an iPhone.', url: 'https://business.apple.com/' },
+  { name: 'Bing Places', why: 'Bing search and maps, which some AI assistants read.', url: 'https://www.bing.com/forbusiness/' },
+  { name: 'OpenStreetMap', why: 'The free map that many apps use. Add your place and its opening hours.', url: 'https://www.openstreetmap.org/' },
+  { name: 'Facebook Page', why: 'People look up opening hours and reviews of local places there.', url: 'https://www.facebook.com/pages/create' },
+];
+// A page is about a place when it shows a street address outside its header and footer, or says so in its structured data.
+export function isLocal(html) {
+  if (/"@type"\s*:\s*"(?:LocalBusiness|HairSalon|BeautySalon|BarberShop|Restaurant|CafeOrCoffeeShop|Bakery|Store|Dentist|Hotel|HealthClub)"/i.test(html)) return true;
+  const body = String(html).replace(/<(nav|header|footer|aside|dialog|menu)\b[\s\S]*?<\/\1>/gi, ' ');
+  return /\d/.test(plain(/<address\b[^>]*>([\s\S]*?)<\/address>/i.exec(body)?.[1] ?? ''));
+}
 
 // Places that allow self-promotion, each with its own rule. Fixed and checked by hand: the model never makes up a community.
 // Discord has no "post this" link, so those get a draft to copy and a place to find the right channel.
@@ -174,7 +189,7 @@ export async function readPage(url, fetchImpl) {
     const html = (await r.text()).slice(0, 300_000);
     const title = str(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1], 160);
     const desc = str(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i.exec(html)?.[1], 300);
-    return { title, desc, body: mainText(html).slice(0, 3000), facts: siteFacts(html, title), links: profileLinks(html, url) };
+    return { title, desc, body: mainText(html).slice(0, 3000), facts: siteFacts(html, title), links: profileLinks(html, url), local: isLocal(html) };
   } catch { return null; }
 }
 
@@ -348,27 +363,35 @@ export function genericCustomers(url, page, check, site = '') {
   const name = str(page?.title, 120) || host;
   return {
     generic: true, url, ...(site ? { site } : {}), product: name, queries: [],
-    buyers: 'The model is out of budget today, so this is a general guide. Pick ONE narrow group who has the problem your product solves today, name their job, and write only for them.',
+    buyers: 'The free AI is busy or out of budget right now, so this is a general guide. Pick ONE narrow group who has the problem your product solves today, name their job, and write only for them.',
     pitch: 'For [who], [your product] does [one result] without [the pain they have now].',
     today: 'Write the one-line pitch above with real words and send it to 5 people who fit.',
-    places: [
+    places: page?.local ? [
+      { name: 'Your street', why: 'Give a card to the shops next door and ask to leave a few at their counter.', url: '' },
+      { name: 'The people who already come', why: 'Ask each happy customer for one review and one friend.', url: '' },
+      { name: 'The Facebook group of your town', why: 'People ask there for a good place nearby. Read the rules first.', url: 'https://www.facebook.com/groups/' },
+      { name: 'Offices and hotels within a short walk', why: 'Their front desk is asked for a place like yours every week.', url: '' },
+    ] : [
       { name: 'Reddit', why: 'Search for the subreddit where your buyers ask for help. Read the rules first.', url: 'https://www.reddit.com/' },
       { name: 'Hacker News', why: 'Developers and early adopters. Show HN fits a working product.', url: 'https://news.ycombinator.com/' },
       { name: 'Indie Hackers', why: 'Makers who share what they built and give feedback.', url: 'https://www.indiehackers.com/' },
       { name: 'dev.to', why: 'Developers read how-to posts; a short honest post about the problem works.', url: 'https://dev.to/' },
       { name: 'A newsletter your buyers read', why: 'Write to its author with one useful fact and one small ask.', url: '' },
     ],
-    emails: [
+    emails: page?.local ? [
+      { to: 'A shop or office nearby', subject: name + ' is around the corner', body: 'Hi [name],\n\nI run ' + name + ', a few steps from you. If your team would like it, I can keep [a day or an hour] free for them. May I leave a card with the prices at your desk?\n\nThanks,\n[your name]' },
+      { to: 'A customer who was happy', subject: 'Thank you, and one small favour', body: 'Hi [name],\n\nThank you for coming to ' + name + '. If you liked it, would you write one sentence about it on Google? It helps people nearby to find us.\n\n[your name]' },
+    ] : [
       { to: 'Someone who has the problem', subject: 'Quick question about [their problem]', body: 'Hi [name],\n\nI saw you [what they did or wrote]. I made ' + name + ' to [one result]. Would you try it and tell me the one thing that is missing?\n\nThanks,\n[your name]' },
       { to: 'The author of a newsletter your buyers read', subject: 'A tool for your readers: ' + name, body: 'Hi [name],\n\nYour readers [have this problem]. ' + name + ' [does one result]. If it fits, I can write a short note for them.\n\n[your name]' },
     ],
-    posts: [
+    posts: page?.local ? [] : [
       { where: 'X', title: 'Launch post', body: 'I built ' + name + ' for [who]. It [one result]. Try it and tell me what is missing: ' + live },
       { where: 'Reddit', title: 'I built a tool for [problem]', body: 'I kept hitting [problem], so I made ' + name + '. It [one result]. I would like honest feedback.' },
       { where: 'Hacker News', title: 'Show HN: ' + name, body: 'What it is, why I built it, and what I want feedback on, in three short lines.' },
       { where: 'Discord', title: 'Show your work', body: 'Hi all, I built ' + name + ' for [who]. It [one result]. Link: ' + live + '. What would you change?' },
     ],
-    check, listings: listingsFor(url), promo: PROMO, tools: TOOLS,
+    check, listings: listingsFor(url, page?.local), promo: page?.local ? [] : PROMO, tools: TOOLS,
   };
 }
 
@@ -512,30 +535,49 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   // Links the maker gave first, then the profiles the page itself links to.
   const links = profile ? [] : cleanLinks([...given, ...(page?.links || [])], url);
   const others = (links.length ? `\nThe maker's other pages: ${links.map((u) => linkKind(u) + ' ' + u).join(', ')}` : '') + (site ? `\nThe product's website: ${site}` : '') + briefLine(brief);
+  const deadline = AbortSignal.timeout(MODEL_TIMEOUT_MS); // for all calls together, so a second try never makes a visitor wait longer
   const ask = (system) => model('https://inference.flisk.si/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: MODEL, temperature: 0.4, max_tokens: profile ? 3500 : 2000, messages: [{ role: 'system', content: system }, { role: 'user', content: untrusted(`Link: ${url}\n${about}${factsText(page?.facts)}${others}`) }] }),
-    signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+    signal: deadline,
   });
+  // The free models are often busy for one of three calls at once. A call that failed gets one more try, alone, in the time that is
+  // left; a used-up daily limit is not asked again.
+  const answerOf = (r) => r.clone().json().catch(() => null);
+  const askTwice = async (system, first) => {
+    const r = await first;
+    if (r.ok || (r.status === 429 && /daily|budget/i.test((await answerOf(r))?.error?.message ?? ''))) return r;
+    return ask(system).catch(() => r);
+  };
+  const systems = profile ? [followersSystem(profile.network)] : [SYSTEM, SYSTEM_EMAILS, SYSTEM_POSTS];
   let rs;
   try {
-    rs = await Promise.all((profile ? [followersSystem(profile.network)] : [SYSTEM, SYSTEM_EMAILS, SYSTEM_POSTS]).map(ask));
+    const first = systems.map((system) => ask(system));
+    await Promise.allSettled(first);
+    rs = [];
+    for (const [i, system] of systems.entries()) {
+      try { rs.push(await askTwice(system, first[i])); } catch (e) { if (i === 0) throw e; rs.push(null); }
+    }
   } catch (e) {
     const check = await checking;
     const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
     return { error: timeout ? 'timeout' : 'model', message: str(e?.message, 300) || 'model call failed', ...(!profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
   }
   const check = await checking;
-  const js = await Promise.all(rs.map((r) => r.json().catch(() => null)));
-  const bad = rs.findIndex((r) => !r.ok);
+  const js = await Promise.all(rs.map((r) => (r?.ok || r === rs[0] ? r.json().catch(() => null) : null)));
+  // Who buys and where they are is the plan. Without the emails or the posts it is still a plan, with general drafts in their place.
+  const bad = rs[0].ok ? -1 : 0;
   if (bad >= 0) {
     const msg = str(js[bad]?.error?.message, 300);
     const busy = /daily|budget|limit|busy/i.test(msg);
     return { error: busy ? 'busy' : 'model', message: msg || `model answered ${rs[bad].status}`, ...(!profile ? { fallback: genericCustomers(url, page, check, site) } : {}), links };
   }
   const parts = js.map((j) => parseJson(j?.choices?.[0]?.message?.content));
-  const raw = parts.length > 1 ? (parts.every(Boolean) ? { ...parts[0], emails: parts[1].emails, posts: parts[2].posts } : null) : parts[0];
+  const general = profile ? null : genericCustomers(url, page, check, site);
+  const usable = (list) => Array.isArray(list) && list.length > 0;
+  const missing = !profile && !(usable(parts[1]?.emails) && usable(parts[2]?.posts));
+  const raw = parts.length > 1 ? (parts[0] ? { ...parts[0], emails: usable(parts[1]?.emails) ? parts[1].emails : general.emails, posts: usable(parts[2]?.posts) ? parts[2].posts : general.posts } : null) : parts[0];
   if (profile) {
     const f = cleanFollowers(raw, profile);
     return f ? { plan: { url, ...f, tools: TOOLS } } : { error: 'model', message: 'the model did not give a usable plan' };
@@ -546,7 +588,8 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   // a maker who is shown "1 email" after "5 email drafts" thinks the plan failed.
   // The ask and the banner use one number, so no draft count between two and four slips through unannounced.
   let thinEmails = false;
-  if (plan.emails.length < EMAIL_TARGET) {
+  if (plan.emails.length < EMAIL_TARGET && !rs[1]?.ok) thinEmails = true; // asked twice already
+  else if (plan.emails.length < EMAIL_TARGET) {
     try {
       const again = await ask(SYSTEM_EMAILS);
       const j = again.ok ? await again.json().catch(() => null) : null;
@@ -568,6 +611,7 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   plan.emails = tieFinds(plan.emails, plan.places, plan.buyers);
   if (brief) signEmails(plan.emails, brief.name);
   // Hacker News has its own post draft; listing it again under Get listed sends the maker there twice.
-  const listings = plan.posts.some((p) => p.where === 'Hacker News') ? listingsFor(url).filter((l) => !/hacker news/i.test(l.name)) : listingsFor(url);
-  return { plan: { url, ...(site ? { site } : {}), ...(repo && !site ? { noSite: true } : {}), ...(brief ? { brief } : {}), pageRead: Boolean(page), ...(thinEmails ? { thinEmails: true } : {}), ...plan, check, listings, promo: PROMO, tools: TOOLS }, links };
+  const all = listingsFor(url, page?.local);
+  const listings = plan.posts.some((p) => p.where === 'Hacker News') ? all.filter((l) => !/hacker news/i.test(l.name)) : all;
+  return { plan: { url, ...(site ? { site } : {}), ...(repo && !site ? { noSite: true } : {}), ...(brief ? { brief } : {}), pageRead: Boolean(page), ...(thinEmails ? { thinEmails: true } : {}), ...(missing ? { missing: true } : {}), ...plan, check, listings, promo: page?.local ? [] : PROMO, tools: TOOLS }, links };
 }
