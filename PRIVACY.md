@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=242398b5 -->
+<!-- gel:privacy facts=2a892924 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
@@ -22,8 +22,10 @@ In the browser, `localStorage` (stays on the device until cleared): `grow-star-a
 
 ## Cookies
 
-The app sets this cookie:
+The app sets these cookies:
 
+- `__Host-flisk_grow`: kept for 30 days
+- `__Host-flisk_grow_state`: kept for 600 seconds
 - `grow_s`: kept for 30 days
 
 ## Other services
@@ -49,4 +51,6 @@ GEL found nothing here in the code it can read.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/grow/issues.
 
-Last generated: 2026-12-23
+Last generated: 2026-12-25
+
+<!-- gel:wrote 0431cd8e 399c5dee 54135730 effc03e1 7748873f 5143a317 15558b5a 89ee789e fc6b91c6 862823d8 55f5d110 c6ac71bc ab2dc7d0 9ad54772 3ec476a8 9850c2ca cf3a8dd7 a3fb23cc 34e6f63c 6678c2c7 752380ae bab86649 b3b64530 201e0b66 6632ffb3 780c9a20 84cb2cdf 21a7eeaf 834b1946 f3f89b96 79737c4f 7e8acf54 a6263196 -->
