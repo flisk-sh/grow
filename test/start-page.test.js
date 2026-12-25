@@ -28,10 +28,16 @@ describe('start page', () => {
     expect(dicts.en.comingSoon).toBeUndefined();
   });
 
+  test('the side menu is on the start page too, with the steps of the example plan', () => {
+    expect(app).toContain('sideNav={<Nav ');
+    expect(app).toContain("const isFree = !plan && (me || !id);");
+    expect(app).toContain("go('/example' + stepHash(i))");
+  });
+
   test('the GitHub star is asked for only after a plan was made', () => {
     expect(app.match(/<StarAsk \/>/g)).toHaveLength(1);
     expect(app).toContain('{made && plan && <StarAsk />}');
-    expect(app).toMatch(/const onPlan = \(newId, p\) => \{ setMade\(true\);/);
+    expect(app).toMatch(/const onPlan = \(newId, p, isWaitedFor\) => \{.*return; \} setMade\(true\);/);
     expect(app.match(/setMade\(/g)).toHaveLength(1);
   });
 

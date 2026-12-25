@@ -59,9 +59,9 @@ body:has(#root>.home){overflow:auto}
 .ex{max-width:1040px;margin:clamp(32px,6vh,60px) auto 0}
 .ex-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px;margin:0 4px 12px}
 .ex-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--color-text-primary)}
-.ex-head a,.home-foot a,.home-nav a{color:var(--color-text-secondary);text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:32px;border-radius:6px}
-.ex-head a:hover,.home-foot a:hover,.home-nav a:hover{color:var(--color-text-primary);text-decoration:underline;text-underline-offset:3px}
-.ex a:focus-visible,.home-foot a:focus-visible,.home-nav a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ex-head a,.home-foot a{color:var(--color-text-secondary);text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:32px;border-radius:6px}
+.ex-head a:hover,.home-foot a:hover{color:var(--color-text-primary);text-decoration:underline;text-underline-offset:3px}
+.ex a:focus-visible,.home-foot a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 /* Two sides of one plan: who and where on the left, what to send on a lightly tinted right. */
 .ex-window{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border-radius:16px;border:1px solid var(--color-border);background:var(--color-background-card);box-shadow:0 30px 60px -36px var(--lift);overflow:hidden;color:var(--color-text-primary)}
 .ex-col{padding:28px 30px 30px;min-width:0;overflow-wrap:anywhere}
@@ -82,7 +82,6 @@ body:has(#root>.home){overflow:auto}
 .home-foot{max-width:1040px;margin:40px auto 0;padding-top:20px;border-top:1px solid var(--color-border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 28px;font-size:14px;color:var(--color-text-secondary)}
 .home-foot p{margin:0;color:var(--color-text-secondary)}
 .home-links{display:flex;gap:20px}
-.home-nav{display:flex;gap:20px;flex:1;justify-content:flex-end;margin-right:8px;white-space:nowrap}
 @media (max-width:900px){.ex-window{grid-template-columns:minmax(0,1fr)}.ex-send{border-left:0;border-top:1px solid var(--color-border)}}
 @media (max-width:560px){
   .home{padding:0 16px 32px}
@@ -144,7 +143,7 @@ body:has(#root>.home){overflow:auto}
 /* Tap and click targets. Touch widths (max-width 760px) get 40px, desktop 32px; the look stays the same:
    min-height on the Astryx buttons and inputs, and an invisible ::after that extends the small language pill. */
 @media (max-width:760px){
-  .astryx-button,.astryx-text-input,.lang-menu a,.star-x,.ex-head a,.home-foot a,.home-nav a{min-height:40px}
+  .astryx-button,.astryx-text-input,.lang-menu a,.star-x,.ex-head a,.home-foot a{min-height:40px}
   .astryx-button,.star-x{min-width:40px}
   .lang-pill>summary::after{content:"";position:absolute;inset:-6px -8px}
 }
