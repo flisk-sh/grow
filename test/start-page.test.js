@@ -34,6 +34,12 @@ describe('start page', () => {
     expect(app).toContain("go('/example' + stepHash(i))");
   });
 
+  test('every step in the side menu has its own color picture', () => {
+    const names = [...app.matchAll(/^ {2}\{k: '\w+', t: .*picture: '([a-z-]+)'/gm)].map((m) => m[1]);
+    expect(names).toHaveLength(5);
+    expect(new Set(names).size).toBe(5);
+  });
+
   test('the GitHub star is asked for only after a plan was made', () => {
     expect(app.match(/<StarAsk \/>/g)).toHaveLength(1);
     expect(app).toContain('{made && plan && <StarAsk />}');

@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {MobileNav, MobileNavToggle} from '@astryxdesign/core/MobileNav';
-import {SideNav, SideNavItem, SideNavSection, SideNavRenderContext} from '@astryxdesign/core/SideNav';
+import {Avatar} from '@astryxdesign/core/Avatar';
+import {SideNav, SideNavItem, useSideNavCollapse, SideNavSection, SideNavRenderContext} from '@astryxdesign/core/SideNav';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Card} from '@astryxdesign/core/Card';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -209,11 +210,11 @@ function GapsCard({id, plan}) {
 }
 
 const STEPS = [
-  {k: 'ready', t: 'Get ready', icon: ClipboardDocumentCheckIcon, say: 'Make your page readable for AI search and people before you send anyone to it.'},
-  {k: 'buyers', t: 'Find buyers', icon: UsersIcon, say: 'Who buys first, and the places they already talk.'},
-  {k: 'reach', t: 'Reach out', icon: EnvelopeIcon, say: 'A few emails a day. Gmail opens with the draft filled in; you press Send.'},
-  {k: 'post', t: 'Post', icon: PencilSquareIcon, say: 'Post where your buyers read. You read, change and post each one yourself.'},
-  {k: 'listed', t: 'Get listed', icon: RocketLaunchIcon, say: 'Directories and launch lists. Each link opens its submit page.'},
+  {k: 'ready', t: 'Get ready', icon: ClipboardDocumentCheckIcon, picture: 'checks', say: 'Make your page readable for AI search and people before you send anyone to it.'},
+  {k: 'buyers', t: 'Find buyers', icon: UsersIcon, picture: 'search', say: 'Who buys first, and the places they already talk.'},
+  {k: 'reach', t: 'Reach out', icon: EnvelopeIcon, picture: 'emoji', say: 'A few emails a day. Gmail opens with the draft filled in; you press Send.'},
+  {k: 'post', t: 'Post', icon: PencilSquareIcon, picture: 'put-my-page-online', say: 'Post where your buyers read. You read, change and post each one yourself.'},
+  {k: 'listed', t: 'Get listed', icon: RocketLaunchIcon, picture: 'ranker', say: 'Directories and launch lists. Each link opens its submit page.'},
 ];
 
 function Followers({plan, id, done, toggle}) {
@@ -426,6 +427,28 @@ function Home({onPlan}) {
 }
 
 // ---------- shell ----------
+// The color pictures of the Flisk family, as in every Flisk portal.
+const picture = (name) => <Avatar src={`https://flisk.si/assets/icons/${name}.svg`} alt="" name={name} shape="rounded" size={24} tooltip={false} aria-hidden="true" />;
+// A folded menu has room for icons only.
+function NavName() {
+  const {isCollapsed} = useSideNavCollapse();
+  return <HStack gap={2} align="center"><span className="brand"><Icon icon={RocketLaunchIcon} size="sm" /></span>{!isCollapsed && <Text type="emphasized">Flisk Grow</Text>}</HStack>;
+}
+function NavTop({go, id, me, plans}) {
+  const {isCollapsed} = useSideNavCollapse();
+  if (isCollapsed) return <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isIconOnly onClick={() => go('/')} />;
+  return (
+    <VStack gap={2}>
+      {plans.length > 0 && <Selector label={t('plans')} size="lg" placeholder={t('plans')} value={plans.some((x) => x.id === id) ? id : null} options={plans.map((x) => ({value: x.id, label: x.name}))} onChange={(to) => { if (to && to !== id) go('/p/' + to + (me ? '' : location.hash)); }} />}
+      <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isFullWidth onClick={() => go('/')} />
+    </VStack>
+  );
+}
+function NavFoot() {
+  const {isCollapsed} = useSideNavCollapse();
+  return isCollapsed ? null : <Text type="supporting" color="secondary">{t('navFooter')}</Text>;
+}
+
 function Nav({go, plan, id, me, step, plans}) {
   const steps = plan && plan.kind !== 'followers' ? STEPS : [];
   const at = steps.length ? shownStep(step, plan) : NEXT;
@@ -433,29 +456,26 @@ function Nav({go, plan, id, me, step, plans}) {
   const isFree = !plan && (me || !id);
   return (
     <SideNav collapsible
-      header={<HStack gap={2} align="center"><span className="brand"><Icon icon={RocketLaunchIcon} size="sm" /></span><Text type="emphasized">Flisk Grow</Text></HStack>}
-      topContent={<VStack gap={2}>
-        {plans.length > 0 && <Selector label={t('plans')} isLabelHidden placeholder={t('plans')} value={plans.some((x) => x.id === id) ? id : null} options={plans.map((x) => ({value: x.id, label: x.name}))} onChange={(to) => { if (to && to !== id) go('/p/' + to + (me ? '' : location.hash)); }} />}
-        <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isFullWidth onClick={() => go('/')} />
-      </VStack>}
-      footer={<Text type="supporting" color="secondary">{t('navFooter')}</Text>}>
+      header={<NavName />}
+      topContent={<NavTop go={go} id={id} me={me} plans={plans} />}
+      footer={<NavFoot />}>
       {plan && !me && <SideNavSection title={t('navThisPlan')} isHeaderHidden>
-        {!steps.length && <SideNavItem label={t('navThisPlan')} icon={DocumentTextIcon} isSelected onClick={() => {}} />}
-        {steps.length > 0 && nextsOf(plan).length > 0 && <SideNavItem label="Your next step" icon={ArrowRightIcon} isSelected={at === NEXT} href={stepHash(NEXT)} />}
-        {steps.map((s, i) => <SideNavItem key={s.k} label={s.t} icon={s.icon} isSelected={at === i} href={stepHash(i)} />)}
+        {!steps.length && <SideNavItem size="lg" label={t('navThisPlan')} icon={picture('doc')} isSelected onClick={() => {}} />}
+        {steps.length > 0 && nextsOf(plan).length > 0 && <SideNavItem size="lg" label="Your next step" icon={picture('build-me-an-app')} isSelected={at === NEXT} href={stepHash(NEXT)} />}
+        {steps.map((s, i) => <SideNavItem size="lg" key={s.k} label={s.t} icon={picture(s.picture)} isSelected={at === i} href={stepHash(i)} />)}
       </SideNavSection>}
       {plan && !me && <Divider />}
       {isFree && <SideNavSection title={t('navExample')}>
-        {STEPS.map((s, i) => <SideNavItem key={s.k} label={s.t} icon={s.icon} onClick={() => go('/example' + stepHash(i))} />)}
+        {STEPS.map((s, i) => <SideNavItem size="lg" key={s.k} label={s.t} icon={picture(s.picture)} onClick={() => go('/example' + stepHash(i))} />)}
       </SideNavSection>}
       <SideNavSection title={t('navWorkspace')}>
-        <SideNavItem label={t('navHome')} icon={HomeIcon} isSelected={!plan && !me} onClick={() => go('/')} />
-        <SideNavItem label={t('navCabinet')} icon={BookmarkIcon} isSelected={me} href="/me" />
+        <SideNavItem size="lg" label={t('navHome')} icon={picture('websites')} isSelected={!plan && !me} onClick={() => go('/')} />
+        <SideNavItem size="lg" label={t('navCabinet')} icon={picture('library')} isSelected={me} href="/me" />
       </SideNavSection>
       <SideNavSection title="Flisk">
-        {!isFree && <SideNavItem label={t('navExample')} icon={SparklesIcon} onClick={() => go('/example')} />}
-        <SideNavItem label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
-        <SideNavItem label={t('pro')} icon={ChatBubbleLeftRightIcon} href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" />
+        {!isFree && <SideNavItem size="lg" label={t('navExample')} icon={picture('skills')} onClick={() => go('/example')} />}
+        <SideNavItem size="lg" label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
+        <SideNavItem size="lg" label={t('pro')} icon={picture('chat')} href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" />
       </SideNavSection>
     </SideNav>
   );
