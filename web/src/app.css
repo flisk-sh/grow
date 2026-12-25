@@ -123,12 +123,6 @@ body:has(#root>.home){overflow:auto}
 .cab-select{height:36px;padding:0 10px;border-radius:var(--radius,8px);border:1px solid #8886;background:var(--color-background-card);color:inherit;font:inherit;font-size:14px}
 .who-am{font:500 13px ui-monospace,monospace}
 
-/* Plan step tabs: full labels scroll sideways on phones instead of cutting to "1....". */
-.steps-seg { max-width: 100%; overflow-x: auto; }
-.steps-seg * { white-space: nowrap; }
-/* In a narrow window the five steps keep their names and the row scrolls, not "1....". A wide one is left as it was. */
-.steps-seg > * { width: max-content; max-width: none; }
-.steps-seg button { flex-shrink: 0; }
 
 /* Header bar: the title (it shrinks with an ellipsis) and the language pill on the right, at every width. */
 .top-bar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:var(--spacing-2) var(--spacing-3)}

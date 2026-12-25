@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {MobileNav, MobileNavToggle} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavItem, SideNavSection, SideNavRenderContext} from '@astryxdesign/core/SideNav';
@@ -12,7 +12,8 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {Selector} from '@astryxdesign/core/Selector';
+import {Divider} from '@astryxdesign/core/Divider';
 import {
   ArrowTopRightOnSquareIcon, ClipboardDocumentIcon, EnvelopeIcon, PaperAirplaneIcon, BookmarkIcon, ShareIcon, ArrowDownTrayIcon, SparklesIcon,
   MagnifyingGlassIcon, ChartBarIcon, MegaphoneIcon, ListBulletIcon, WrenchScrewdriverIcon, PlusIcon, UsersIcon, MapPinIcon, ArrowRightIcon,
@@ -29,6 +30,7 @@ import LangPill from './LangPill.jsx';
 import ExamplePlan from './ExamplePlan.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
 import {safeHref, withScheme, cleanPath} from './safe.js';
+import {NEXT, forgetPlan, plansSeen, sawPlan, stepAt, stepHash} from './plan-menu.js';
 
 const GitHubIcon = () => <Logo name="GitHub" size={18} />;
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -230,12 +232,27 @@ function Followers({plan, id, done, toggle}) {
   </VStack>;
 }
 
-function PlanView({id, plan, onPlan}) {
+// What to press first, taken from the plan itself.
+function nextsOf(plan) {
+  if (plan.kind === 'followers') return [];
+  const e0 = (plan.emails || [])[0];
+  const f0 = plan.check && plan.check.fixes.find((f) => f.status !== 'pass');
+  const p0 = (plan.posts || []).map((x) => [x, postHref(x, plan)]).find(([x, h]) => h);
+  const l0 = (plan.listings || [])[0];
+  return [
+    e0 && {n: 3, label: 'Email your first buyer', sub: 'To: ' + (e0.to || 'someone who fits'), icon: lg('Gmail'), href: gmail(e0), cta: 'Open in Gmail'},
+    f0 && {n: 1, label: 'Fix the top problem', sub: f0.title, icon: ic(MagnifyingGlassIcon), go: 0, cta: 'Show the fix'},
+    p0 && {n: 4, label: 'Post on ' + p0[0].where, sub: p0[0].title || clip(p0[0].body, 60), icon: lg(p0[0].where), href: p0[1], cta: 'Open ' + p0[0].where},
+    l0 && {n: 5, label: 'Get listed on ' + l0.name, sub: clip(l0.why || 'Open the submit page', 70), icon: lg(l0.name, l0.url), href: l0.url, cta: 'Open ' + l0.name},
+  ].filter(Boolean);
+}
+// A plan with nothing to do first opens at its first step.
+const shownStep = (step, plan) => (step === NEXT && !nextsOf(plan).length ? 0 : step);
+
+function PlanView({id, plan, onPlan, step}) {
   const [busyKey, setBusyKey] = useState('');
   const ex = id === 'example';
-  const [step, setStep] = useState(() => { const m = location.hash.match(/step-([1-5])/); return m ? +m[1] - 1 : 0; });
   const [done, setDone] = useState(() => loadDone(id));
-  const [full, setFull] = useState(() => /step-/.test(location.hash));
   const [saveAsk, setSaveAsk] = useState('');
   const [said, setSaid] = useState('');
   // One thumbs on the whole plan: the old classic page had this, the new app lost it, and it is how we learn a plan was bad.
@@ -259,16 +276,7 @@ function PlanView({id, plan, onPlan}) {
   useEffect(() => { document.title = (plan.kind === 'followers' ? 'Followers plan for @' + plan.handle : 'Grow plan for ' + planName(plan.url)) + ' · Flisk Grow'; }, [plan]);
   const title = plan.kind === 'followers' ? 'A followers plan for @' + plan.handle : 'A plan for ' + planName(plan.url);
 
-  const e0 = (plan.emails || [])[0];
-  const f0 = plan.check && plan.check.fixes.find((f) => f.status !== 'pass');
-  const p0 = (plan.posts || []).map((x) => [x, postHref(x, plan)]).find(([x, h]) => h);
-  const l0 = (plan.listings || [])[0];
-  const nexts = [
-    e0 && {n: 3, label: 'Email your first buyer', sub: 'To: ' + (e0.to || 'someone who fits'), icon: lg('Gmail'), href: gmail(e0), cta: 'Open in Gmail'},
-    f0 && {n: 1, label: 'Fix the top problem', sub: f0.title, icon: ic(MagnifyingGlassIcon), go: 0, cta: 'Show the fix'},
-    p0 && {n: 4, label: 'Post on ' + p0[0].where, sub: p0[0].title || clip(p0[0].body, 60), icon: lg(p0[0].where), href: p0[1], cta: 'Open ' + p0[0].where},
-    l0 && {n: 5, label: 'Get listed on ' + l0.name, sub: clip(l0.why || 'Open the submit page', 70), icon: lg(l0.name, l0.url), href: l0.url, cta: 'Open ' + l0.name},
-  ].filter(Boolean);
+  const nexts = nextsOf(plan);
 
   const save = async () => { try { const j = await saveSite(id, plan); location.href = '/me?site=' + j.id; } catch (e) { setSaveAsk(e.message || 'Sign in to save this plan.'); } };
   const share = () => { const u = planLink(id); if (navigator.share) navigator.share({title: document.title, url: u}).catch(() => {}); else copy(u); };
@@ -302,25 +310,23 @@ function PlanView({id, plan, onPlan}) {
       {plan.thinEmails && <Banner status="info" title={'Only ' + (plan.emails || []).length + ' email draft' + ((plan.emails || []).length === 1 ? '' : 's')} description="The model gave fewer emails than the five a plan usually has. Press Make my plan again for the same link, or ask a rewrite on the email you have. Everything else in the plan is complete." />}
 
       {plan.kind === 'followers' ? <Followers plan={plan} id={id} done={done} toggle={toggle} /> : <>
-        {!full && nexts.length > 0 && <VStack gap={2}>
+        {step === NEXT && <VStack gap={2}>
           <Text type="emphasized">Your next step</Text>
           <div className="grid">{nexts.map((n, i) => (
             <Card key={n.label} variant={i === 0 ? 'blue' : 'subtle'}><VStack gap={2}>
               <HStack gap={2} align="center">{n.icon}<Text type="supporting" color="secondary">Step {n.n}</Text></HStack>
               <Text weight="semibold">{n.label}</Text><Text type="supporting" color="secondary" style={{overflowWrap: 'anywhere'}}><Names text={n.sub} /></Text>
-              <div>{n.href ? <OpenBtn label={n.cta} href={n.href} logo={n.icon} primary={i === 0} /> : <Button label={n.cta} size="sm" variant={i === 0 ? 'primary' : 'secondary'} icon={ic(ArrowRightIcon)} onClick={() => { setStep(n.go); setFull(true); }} />}</div>
+              <div>{n.href ? <OpenBtn label={n.cta} href={n.href} logo={n.icon} primary={i === 0} /> : <Button label={n.cta} size="sm" variant={i === 0 ? 'primary' : 'secondary'} icon={ic(ArrowRightIcon)} href={stepHash(n.go)} />}</div>
             </VStack></Card>))}</div>
-          <div><Button label={'Show the whole plan (' + total + ' tasks)'} variant="ghost" icon={ic(ListBulletIcon)} onClick={() => setFull(true)} /></div>
+          <div><Button label={'Show the whole plan (' + total + ' tasks)'} variant="ghost" icon={ic(ListBulletIcon)} href={stepHash(0)} /></div>
         </VStack>}
-        {(full || nexts.length === 0) && <VStack gap={3}>
-          <div className="steps-seg"><SegmentedControl label="Plan steps" value={String(step)} onChange={(v) => { setStep(+v); history.replaceState(null, '', '#step-' + (+v + 1)); }}>
-            {STEPS.map((s, i) => <SegmentedControlItem key={s.k} value={String(i)} label={(i + 1) + '. ' + s.t} icon={ic(s.icon)} />)}
-          </SegmentedControl></div>
+        {step !== NEXT && <VStack gap={3}>
+          <Text type="supporting" color="secondary">Step {step + 1} of {STEPS.length}</Text>
           <Text color="secondary">{STEPS[step].say}</Text>
           <StepBody step={step} plan={plan} id={id} done={done} toggle={toggle} rw={rw} />
           <HStack gap={2} justify="space-between">
-            <Button label="Back" variant="secondary" icon={ic(ArrowRightIcon)} isDisabled={step === 0} onClick={() => setStep(step - 1)} style={{transform: 'scaleX(-1)'}} />
-            <Button label="Next step" variant="primary" icon={ic(ArrowRightIcon)} isDisabled={step === 4} onClick={() => setStep(step + 1)} />
+            <Button label="Back" variant="secondary" icon={ic(ArrowRightIcon)} isDisabled={step === 0} onClick={() => { location.hash = stepHash(step - 1); }} style={{transform: 'scaleX(-1)'}} />
+            <Button label="Next step" variant="primary" icon={ic(ArrowRightIcon)} isDisabled={step === 4} onClick={() => { location.hash = stepHash(step + 1); }} />
           </HStack>
         </VStack>}
       </>}
@@ -417,15 +423,25 @@ function Home({onPlan}) {
 }
 
 // ---------- shell ----------
-function Nav({go, plan, id, me}) {
+function Nav({go, plan, id, me, step, plans}) {
+  const steps = plan && plan.kind !== 'followers' ? STEPS : [];
+  const at = steps.length ? shownStep(step, plan) : NEXT;
   return (
     <SideNav collapsible
       header={<HStack gap={2} align="center"><span className="brand"><Icon icon={RocketLaunchIcon} size="sm" /></span><Text type="emphasized">Flisk Grow</Text></HStack>}
-      topContent={<Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isFullWidth onClick={() => go('/')} />}
+      topContent={<VStack gap={2}>
+        {plans.length > 0 && <Selector label={t('plans')} isLabelHidden placeholder={t('plans')} value={plans.some((x) => x.id === id) ? id : null} options={plans.map((x) => ({value: x.id, label: x.name}))} onChange={(to) => { if (to && to !== id) go('/p/' + to + (me ? '' : location.hash)); }} />}
+        <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isFullWidth onClick={() => go('/')} />
+      </VStack>}
       footer={<Text type="supporting" color="secondary">{t('navFooter')}</Text>}>
+      {plan && !me && <SideNavSection title={t('navThisPlan')} isHeaderHidden>
+        {!steps.length && <SideNavItem label={t('navThisPlan')} icon={DocumentTextIcon} isSelected onClick={() => {}} />}
+        {steps.length > 0 && nextsOf(plan).length > 0 && <SideNavItem label="Your next step" icon={ArrowRightIcon} isSelected={at === NEXT} href={stepHash(NEXT)} />}
+        {steps.map((s, i) => <SideNavItem key={s.k} label={s.t} icon={s.icon} isSelected={at === i} href={stepHash(i)} />)}
+      </SideNavSection>}
+      {plan && !me && <Divider />}
       <SideNavSection title={t('navWorkspace')}>
         <SideNavItem label={t('navHome')} icon={HomeIcon} isSelected={!plan && !me} onClick={() => go('/')} />
-        {plan && <SideNavItem label={t('navThisPlan')} icon={DocumentTextIcon} isSelected onClick={() => {}} />}
         <SideNavItem label={t('navCabinet')} icon={BookmarkIcon} isSelected={me} href="/me" />
       </SideNavSection>
       <SideNavSection title="Flisk">
@@ -474,6 +490,9 @@ function StarAsk() {
 
 import { trimTrailingSlashes } from './trimSlashes.js';
 
+// Reading it throws when a browser blocks storage.
+const localStore = () => { try { return localStorage; } catch { return null; } };
+
 export default function App() {
   const bare = () => location.pathname.slice(PREFIX.length);
   const parse = () => { const m = bare().match(/^\/(?:p\/([0-9a-f]{12})|(example))$/); return m ? (m[1] || 'example') : ''; };
@@ -485,16 +504,30 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   // True once this visit has made a plan.
   const [made, setMade] = useState(false);
-  const go = (path) => { history.pushState(null, '', PREFIX + path); setPlan(null); setError(''); setId(parse()); setMe(isMe()); setNavOpen(false); };
-  useEffect(() => { const f = () => { setPlan(null); setId(parse()); setMe(isMe()); }; addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
+  const [step, setStep] = useState(() => stepAt(location.hash));
+  const [plans, setPlans] = useState(() => plansSeen(localStore()));
+  const page = useRef(null);
+  // A rewrite that ends after another plan was chosen must not bring its own plan back.
+  const openId = useRef(id);
+  useEffect(() => { openId.current = id; }, [id]);
+  // The path that is shown. A step only changes what comes after the # sign, and must not load the plan again.
+  const shown = useRef(location.pathname);
+  const read = () => { shown.current = location.pathname; setPlan(null); setError(''); setId(parse()); setMe(isMe()); };
+  const go = (path) => { history.pushState(null, '', PREFIX + path); read(); setStep(stepAt(location.hash)); setNavOpen(false); };
+  useEffect(() => {
+    const f = () => { setStep(stepAt(location.hash)); setNavOpen(false); if (location.pathname !== shown.current) read(); };
+    addEventListener('popstate', f); return () => removeEventListener('popstate', f);
+  }, []);
+  useEffect(() => { page.current?.scrollTo(0, 0); }, [step, id, me]);
+  useEffect(() => { if (plan && id && id !== 'example' && !me) setPlans(sawPlan(localStore(), id, plan.kind === 'followers' ? '@' + plan.handle : planName(plan.url))); }, [plan, id, me]);
   useEffect(() => {
     if (!id || plan || me) return;
     let live = true;
-    fetch(cleanPath('/api/plan/' + id)).then((r) => r.json()).then((j) => { if (!live) return; if (j.error) setError(j.error); else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
+    fetch(cleanPath('/api/plan/' + id)).then((r) => r.json().then((j) => ({...j, isGone: r.status === 404}))).then((j) => { if (!live) return; if (j.error) { setError(j.error); if (j.isGone) setPlans(forgetPlan(localStore(), id)); } else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
     return () => { live = false; };
   }, [id, plan]);
-  const onPlan = (newId, p) => { setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); setId(newId || 'guide'); setPlan(p); };
-  const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} /></SideNavRenderContext></MobileNav>;
+  const onPlan = (newId, p) => { setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
+  const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} /></SideNavRenderContext></MobileNav>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
   // The start page has no side menu: the form is the page. Plans and the cabinet keep it.
@@ -510,11 +543,11 @@ export default function App() {
   return (
     <AppShell height="fill" className={home ? 'is-home' : undefined} variant={home ? 'surface' : 'elevated'} mobileNav={home ? false : {hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
       topNav={topBar}
-      sideNav={home ? undefined : <Nav go={go} plan={plan} id={id} me={me} />}>
-      <div style={{height: '100%', overflow: 'auto'}}>
+      sideNav={home ? undefined : <Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} />}>
+      <div ref={page} style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
           : id && !plan ? <div className="page"><Text color="secondary">{t('loading')}</Text></div>
-          : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={setPlan} />
+          : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={(p) => { if (openId.current === id) setPlan(p); }} step={shownStep(step, plan)} />
           : <Home onPlan={onPlan} />}
       </div>
       {made && plan && <StarAsk />}
