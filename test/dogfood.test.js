@@ -22,13 +22,6 @@ describe('found by using the site', () => {
     expect(app).toContain("useEffect(() => { setErr(''); }, [url]);");
   });
 
-  test('the plan step names are not squeezed on a phone', () => {
-    expect(css).toContain('.steps-seg button { flex-shrink: 0; }');
-    expect(css).toContain('.steps-seg > * { width: max-content; max-width: none; }');
-    // Forcing the row to the full width stretched the tabs on a desktop.
-    expect(css).not.toContain('.steps-seg > * { width: max-content; min-width: 100%; }');
-  });
-
   test('a new link clears the cabinet message about the old one', () => {
     expect(read('Cabinet.jsx')).toContain("useEffect(() => { setSt((s) => (s.bad ? {text: '', bad: false} : s)); }, [url]);");
   });

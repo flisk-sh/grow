@@ -18,7 +18,7 @@ The database holds these tables and fields:
 - `sites`: created, id, keywords, listened, plan_id, url, user_id
 - `users`: created, id, login
 
-In the browser, `localStorage` (stays on the device until cleared): `grow-star-asked`, `grow:recent-urls`.
+In the browser, `localStorage` (stays on the device until cleared): `grow-star-asked`, `grow:recent-urls`, `grow:plans` (the plans you opened, for the choice in the menu).
 
 ## Cookies
 
