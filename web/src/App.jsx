@@ -370,6 +370,9 @@ function Home({onPlan}) {
     delete BOOT.typed; delete BOOT.focus;
   }, []);
   useEffect(() => { if (!busy) return undefined; setTick(0); const t = setInterval(() => setTick((n) => n + 1), 3500); return () => clearInterval(t); }, [busy]);
+  // The menu is there while a plan is made, so the person can be reading something else when it is ready.
+  const isHere = useRef(true);
+  useEffect(() => { isHere.current = true; return () => { isHere.current = false; }; }, []);
   const make = async (e) => {
     e && e.preventDefault(); setErr('');
     const u = withScheme(url); if (!/^https?:\/\/[^\s/]+\.[^\s/]{2,}/i.test(u)) { setErr(t('badLink')); return; }
@@ -377,8 +380,8 @@ function Home({onPlan}) {
     try {
       const r = await fetch('/api/plan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({url: u, about: about.trim() || undefined}), signal: AbortSignal.timeout(120000)});
       const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || t('wrong'));
-      onPlan(j.id || '', j.plan);
-    } catch (x) { setErr(x.name === 'TimeoutError' || x.name === 'AbortError' ? t('wrong') : x.message); setBusy(false); }
+      onPlan(j.id || '', j.plan, isHere.current);
+    } catch (x) { const why = x.name === 'TimeoutError' || x.name === 'AbortError' ? t('wrong') : x.message; if (isHere.current) { setErr(why); setBusy(false); } else toast(why); }
   };
   // The message is about the link that was sent: a new link clears it.
   useEffect(() => { setErr(''); }, [url]);
@@ -426,6 +429,8 @@ function Home({onPlan}) {
 function Nav({go, plan, id, me, step, plans}) {
   const steps = plan && plan.kind !== 'followers' ? STEPS : [];
   const at = steps.length ? shownStep(step, plan) : NEXT;
+  // No plan is chosen yet: the same steps, opened in the example, so a visitor sees what a plan has.
+  const isFree = !plan && (me || !id);
   return (
     <SideNav collapsible
       header={<HStack gap={2} align="center"><span className="brand"><Icon icon={RocketLaunchIcon} size="sm" /></span><Text type="emphasized">Flisk Grow</Text></HStack>}
@@ -440,12 +445,15 @@ function Nav({go, plan, id, me, step, plans}) {
         {steps.map((s, i) => <SideNavItem key={s.k} label={s.t} icon={s.icon} isSelected={at === i} href={stepHash(i)} />)}
       </SideNavSection>}
       {plan && !me && <Divider />}
+      {isFree && <SideNavSection title={t('navExample')}>
+        {STEPS.map((s, i) => <SideNavItem key={s.k} label={s.t} icon={s.icon} onClick={() => go('/example' + stepHash(i))} />)}
+      </SideNavSection>}
       <SideNavSection title={t('navWorkspace')}>
         <SideNavItem label={t('navHome')} icon={HomeIcon} isSelected={!plan && !me} onClick={() => go('/')} />
         <SideNavItem label={t('navCabinet')} icon={BookmarkIcon} isSelected={me} href="/me" />
       </SideNavSection>
       <SideNavSection title="Flisk">
-        <SideNavItem label={t('navExample')} icon={SparklesIcon} onClick={() => go('/example')} />
+        {!isFree && <SideNavItem label={t('navExample')} icon={SparklesIcon} onClick={() => go('/example')} />}
         <SideNavItem label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
         <SideNavItem label={t('pro')} icon={ChatBubbleLeftRightIcon} href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" />
       </SideNavSection>
@@ -519,31 +527,30 @@ export default function App() {
     addEventListener('popstate', f); return () => removeEventListener('popstate', f);
   }, []);
   useEffect(() => { page.current?.scrollTo(0, 0); }, [step, id, me]);
-  useEffect(() => { if (plan && id && id !== 'example' && !me) setPlans(sawPlan(localStore(), id, plan.kind === 'followers' ? '@' + plan.handle : planName(plan.url))); }, [plan, id, me]);
+  useEffect(() => { if (plan && id && id !== 'example' && !me) setPlans(sawPlan(localStore(), id, nameOf(plan))); }, [plan, id, me]);
   useEffect(() => {
     if (!id || plan || me) return;
     let live = true;
     fetch(cleanPath('/api/plan/' + id)).then((r) => r.json().then((j) => ({...j, isGone: r.status === 404}))).then((j) => { if (!live) return; if (j.error) { setError(j.error); if (j.isGone) setPlans(forgetPlan(localStore(), id)); } else setPlan(j.plan); }).catch(() => live && setError(t('loadFail')));
     return () => { live = false; };
   }, [id, plan]);
-  const onPlan = (newId, p) => { setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
+  const nameOf = (p) => (p.kind === 'followers' ? '@' + p.handle : planName(p.url));
+  // A plan that is ready after the person went to another page waits in the menu.
+  const onPlan = (newId, p, isWaitedFor) => { if (!isWaitedFor) { setPlans(sawPlan(localStore(), newId, nameOf(p))); return; } setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
   const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} /></SideNavRenderContext></MobileNav>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
-  // The start page has no side menu: the form is the page. Plans and the cabinet keep it.
   const home = !me && !error && !id && !plan;
   const topBar = (
     <div className="top-bar">
-      {home
-        ? <nav className="home-nav" aria-label="Flisk Grow"><a href="/me">{t('navCabinet')}</a></nav>
-        : <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>}
+      <div className="top-bar-start"><MobileNavToggle /><Text type="supporting" color="secondary">{me ? t('cabinet') : plan ? t('plans') + ' / ' + planName(plan.url || '') : 'Flisk Grow'}</Text></div>
       <LangPill current={LANG} pagePath={pagePath} />
     </div>
   );
   return (
-    <AppShell height="fill" className={home ? 'is-home' : undefined} variant={home ? 'surface' : 'elevated'} mobileNav={home ? false : {hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
+    <AppShell height="fill" className={home ? 'is-home' : undefined} variant={home ? 'surface' : 'elevated'} mobileNav={{hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
       topNav={topBar}
-      sideNav={home ? undefined : <Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} />}>
+      sideNav={<Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} />}>
       <div ref={page} style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
           : id && !plan ? <div className="page"><Text color="secondary">{t('loading')}</Text></div>
