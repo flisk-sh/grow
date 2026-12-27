@@ -33,8 +33,11 @@ function toast(t) {
   Object.assign(n.style, {position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', background: '#111', color: '#fff', padding: '9px 16px', borderRadius: '999px', fontSize: '13px', zIndex: 99});
   document.body.append(n); setTimeout(() => n.remove(), 1700);
 }
+// The account this page was opened as goes along with every call, so an old tab changes nothing after a switch to another account.
+let account = '';
 async function api(path, body) {
-  const r = await fetch(cleanPath(path), body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const as = account ? {'x-flisk-account': account} : {};
+  const r = await fetch(cleanPath(path), body ? {method: 'POST', headers: {'content-type': 'application/json', ...as}, body: JSON.stringify(body)} : {headers: as});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Something went wrong.');
   return j;
@@ -45,9 +48,11 @@ function Who({me}) {
     return (
       <HStack gap={2} align="center" wrap="wrap">
         <Text type="supporting" color="secondary">Signed in as</Text>
-        {/* The org bar (flisk.si/assets/bar.js) reads the login from [data-flisk-login]: the element's whole text must be the login. */}
-        <span className="who-am" {...(GH_LOGIN.test(String(me.user.login)) ? {'data-flisk-login': ''} : {})}>{me.user.login}</span>
-        <Button label="Sign out" size="sm" variant="secondary" href="/auth/out" />
+        {/* The org bar (flisk.si/assets/bar.js) reads the login from [data-flisk-login]: the element's whole text must be the login.
+            Its Log out sends data-flisk-as, the account of this page. */}
+        <span className="who-am" {...(GH_LOGIN.test(String(me.user.login)) ? {'data-flisk-login': '', 'data-flisk-as': String(me.user.id)} : {})}>{me.user.login}</span>
+        <Button label="Switch account" size="sm" variant="secondary" href="/auth/start?switch=1" />
+        <Button label="Sign out" size="sm" variant="secondary" href={'/auth/out?as=' + me.user.id} />
       </HStack>
     );
   }
@@ -186,7 +191,7 @@ export default function Cabinet() {
   const [st, setSt] = useState({text: '', bad: false});
   const load = useCallback(async (pick) => {
     try {
-      const j = await api('/api/me'); setMe(j); setErr('');
+      const j = await api('/api/me'); account = j.user ? String(j.user.id) : ''; setMe(j); setErr('');
       setCur((c) => { const want = pick || c; return j.sites.find((s) => s.id === want) ? want : (j.sites[0] ? j.sites[0].id : ''); });
     } catch (e) { setErr(e.message); }
   }, []);
