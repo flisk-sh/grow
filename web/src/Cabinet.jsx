@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Card} from '@astryxdesign/core/Card';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -84,6 +84,10 @@ function Leads({id, d, reload, refresh}) {
     try { const j = await api('/api/sites/' + id + '/listen', {}); toast(j.next ? 'Looked recently. Next look in ' + j.next + ' min.' : j.added + ' new posts'); setFilter('new'); await reload(); refresh(); } catch (e) { toast(e.message); }
     setBusy(false);
   };
+  // A site that was never searched (saved from a plan, or new phrases) is searched when it is opened, not only when
+  // someone presses the button. Otherwise it reads as "found nothing".
+  const looked = useRef(false);
+  useEffect(() => { if (!s.listened && !looked.current) { looked.current = true; void listenNow(); } }, []);
   const saveKw = async () => { try { const j = await api('/api/sites/' + id + '/keywords', {keywords: kw}); setKw(j.keywords); toast('Saved'); void listenNow(); } catch (e) { toast(e.message); } };
   const addPost = async (e) => {
     e.preventDefault(); setAdding(true);
@@ -218,7 +222,6 @@ export default function Cabinet() {
     try {
       const j = await api('/api/sites', {url: withScheme(url)}); setUrl(''); setSt({text: '', bad: false});
       pickSite(j.id); await load(j.id);
-      api('/api/sites/' + j.id + '/listen', {}).then(() => load(j.id)).catch(() => {});
     } catch (x) { setSt({text: x.message, bad: true}); }
   };
   return (

@@ -11,6 +11,18 @@ export function parseKeywords(s) {
   return [...new Set(String(s ?? '').split(/[,\n]/).map((k) => k.replace(/[^\p{L}\p{N} .+#-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)).filter((k) => k.length >= 3))].slice(0, 4);
 }
 
+// A post's text is kept short. The piece kept is the one with the phrase in it, so a phrase far down a long post
+// still counts, here and every time the saved lead is read again.
+function around(v, q, n = 400) {
+  const all = clip(v, 20000);
+  const at = all.search(phrase(q));
+  if (at < 0 || at + q.length + 20 < n) return all.slice(0, n);
+  return `…${all.slice(Math.max(0, at - 120), at - 120 + n - 1)}`;
+}
+// Ask each search for the phrase as written. Without quotes it answers with any post that has the words somewhere,
+// those fill the whole page of results and mentions() below then drops every one.
+const quoted = (q) => encodeURIComponent(`"${q}"`);
+
 async function getJson(fetchImpl, url, headers = {}) {
   try {
     const r = await fetchImpl(url, { headers: { accept: 'application/json', 'user-agent': UA, ...headers }, signal: AbortSignal.timeout(8000) });
@@ -19,12 +31,12 @@ async function getJson(fetchImpl, url, headers = {}) {
 }
 
 export async function searchHN(q, since, fetchImpl) {
-  const j = await getJson(fetchImpl, `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=(story,comment)&hitsPerPage=30&typoTolerance=false&numericFilters=created_at_i>${Math.floor(since / 1000)}`);
+  const j = await getJson(fetchImpl, `https://hn.algolia.com/api/v1/search_by_date?query=${quoted(q)}&tags=(story,comment)&hitsPerPage=30&typoTolerance=false&advancedSyntax=true&numericFilters=created_at_i>${Math.floor(since / 1000)}`);
   return (j?.hits || []).map((h) => ({
     source: 'Hacker News',
     url: `https://news.ycombinator.com/item?id=${h.objectID}`,
     title: clip(h.title || h.story_title || '', 160),
-    text: clip(h.comment_text || h.story_text || h.title || '', 400),
+    text: around(h.comment_text || h.story_text || h.title || '', q),
     author: clip(h.author, 60),
     author_url: h.author ? `https://news.ycombinator.com/user?id=${encodeURIComponent(h.author)}` : '',
     at: (h.created_at_i || 0) * 1000,
@@ -32,14 +44,14 @@ export async function searchHN(q, since, fetchImpl) {
 }
 
 export async function searchBluesky(q, since, fetchImpl) {
-  const j = await getJson(fetchImpl, `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&limit=15&sort=latest&since=${new Date(since).toISOString()}`);
+  const j = await getJson(fetchImpl, `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${quoted(q)}&limit=15&sort=latest&since=${new Date(since).toISOString()}`);
   return (j?.posts || []).map((p) => {
     const handle = clip(p.author?.handle, 80);
     return {
       source: 'Bluesky',
       url: `https://bsky.app/profile/${handle}/post/${String(p.uri || '').split('/').pop()}`,
       title: '',
-      text: clip([p.record?.text, p.record?.embed?.external?.title, p.record?.embed?.external?.uri].filter(Boolean).join(' '), 400),
+      text: around([p.record?.text, p.record?.embed?.external?.title, p.record?.embed?.external?.uri].filter(Boolean).join(' '), q),
       author: clip(p.author?.displayName || handle, 60),
       author_url: `https://bsky.app/profile/${handle}`,
       at: Date.parse(p.record?.createdAt || p.indexedAt) || 0,
@@ -49,12 +61,12 @@ export async function searchBluesky(q, since, fetchImpl) {
 
 export async function searchGitHub(q, since, fetchImpl) {
   const day = new Date(since).toISOString().slice(0, 10);
-  const j = await getJson(fetchImpl, `https://api.github.com/search/issues?q=${encodeURIComponent(`${q} in:title,body is:issue created:>${day}`)}&sort=created&order=desc&per_page=10`, { accept: 'application/vnd.github+json' });
+  const j = await getJson(fetchImpl, `https://api.github.com/search/issues?q=${encodeURIComponent(`"${q}" in:title,body is:issue created:>${day}`)}&sort=created&order=desc&per_page=10`, { accept: 'application/vnd.github+json' });
   return (j?.items || []).map((i) => ({
     source: 'GitHub',
     url: i.html_url,
     title: clip(i.title, 160),
-    text: clip(i.body, 400),
+    text: around(i.body, q),
     author: clip(i.user?.login, 60),
     author_url: i.user?.html_url || '',
     at: Date.parse(i.created_at) || 0,
@@ -67,14 +79,13 @@ export async function searchGitHub(q, since, fetchImpl) {
 // return near misses ("flisk" -> "flicker"), so this check runs on what comes back.
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SEP = '[^\\p{L}\\p{N}]+';
+const phrase = (k) => {
+  const body = k.toLowerCase().split(' ').filter(Boolean).map(esc).join(SEP);
+  return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, 'iu');
+};
 export function mentions(lead, keywords) {
   const hay = `${lead.title} ${lead.text}`.toLowerCase();
-  return keywords.some((k) => {
-    const words = k.toLowerCase().split(' ').filter(Boolean);
-    if (!words.length) return false;
-    const body = words.map(esc).join(SEP);
-    return new RegExp(`(^|[^\\p{L}\\p{N}])${body}($|[^\\p{L}\\p{N}])`, 'u').test(hay);
-  });
+  return keywords.some((k) => k.trim() && phrase(k).test(hay));
 }
 
 // Copy-pasted promo posts (the same text from several accounts) count once.
