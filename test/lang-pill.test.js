@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { LANGS } from '../src/i18n.js';
-import { LANG_NAMES, LANG_ORDER, closeIfOutside, closeOnEscape, langRows } from '../web/src/langs.js';
+import { LANG_NAMES, LANG_ORDER, choiceCookies, closeIfOutside, closeOnEscape, keepEnglish, langRows, withoutLang } from '../web/src/langs.js';
 
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const css = read('../web/src/app.css');
@@ -19,7 +19,7 @@ describe('header language picker: data', () => {
     expect(LANG_ORDER[0]).toBe('en');
     expect(langRows('en').map((r) => r.code)).toEqual(LANGS);
     expect(langRows('en').map((r) => r.name)).toEqual(LANGS.map((l) => LANG_NAMES[l]));
-    expect(langRows('en').map((r) => r.name)).toEqual(['English', 'Latviešu', 'हिन्दी']);
+    expect(langRows('en').map((r) => r.name)).toEqual(['English', 'Latviešu', 'हिन्दी', 'Українська']);
   });
 
   test('marks only the current language', () => {
@@ -30,9 +30,9 @@ describe('header language picker: data', () => {
   });
 
   test('links to the same page in each language, and to the home where the page has no route', () => {
-    expect(langRows('en', '/').map((r) => r.href)).toEqual(['/', '/lv/', '/hi/']);
-    expect(langRows('lv', '/example').map((r) => r.href)).toEqual(['/example', '/lv/example', '/hi/example']);
-    expect(langRows('hi', '/p/0123456789ab').map((r) => r.href)).toEqual(['/p/0123456789ab', '/lv/p/0123456789ab', '/hi/p/0123456789ab']);
+    expect(langRows('en', '/').map((r) => r.href)).toEqual(['/?lang=en', '/lv/', '/hi/', '/uk/']);
+    expect(langRows('lv', '/example').map((r) => r.href)).toEqual(['/example?lang=en', '/lv/example', '/hi/example', '/uk/example']);
+    expect(langRows('hi', '/p/0123456789ab').map((r) => r.href)).toEqual(['/p/0123456789ab?lang=en', '/lv/p/0123456789ab', '/hi/p/0123456789ab', '/uk/p/0123456789ab']);
   });
 
   test('the picker never looks at the browser language', () => {
@@ -40,6 +40,29 @@ describe('header language picker: data', () => {
       expect(read(f)).not.toMatch(/navigator|accept-language|Accept-Language/);
     }
   });
+});
+
+describe('header language picker: the choice', () => {
+  test('is one cookie for every flisk.si site, and the older one of this site goes first', () => {
+    expect(choiceCookies('uk', { hostname: 'grow.flisk.si', protocol: 'https:' })).toEqual([
+      'flisk_lang=; Path=/; Max-Age=0',
+      'flisk_lang=uk; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure',
+    ]);
+    for (const hostname of ['localhost', 'notflisk.si']) expect(choiceCookies('lv', { hostname, protocol: 'http:' })).toEqual(['flisk_lang=lv; Path=/; Max-Age=31536000; SameSite=Lax']);
+  });
+
+  test('a page reads its own address with and without the language in it', () => {
+    expect(withoutLang('/uk/p/0123456789ab', '/uk')).toBe('/p/0123456789ab');
+    expect(withoutLang('/p/0123456789ab', '/uk')).toBe('/p/0123456789ab');
+    expect(withoutLang('/example', '')).toBe('/example');
+  });
+});
+
+test('an English link keeps its language on the next page, unless English is already the choice', () => {
+  expect(keepEnglish('?lang=en', '')).toBe('?lang=en');
+  expect(keepEnglish('?lang=en', 'flisk_lang=uk')).toBe('?lang=en');
+  expect(keepEnglish('?lang=en', 'a=1; flisk_lang=en')).toBe('');
+  expect(keepEnglish('', '')).toBe('');
 });
 
 describe('header language picker: open and close', () => {
@@ -106,13 +129,13 @@ describe.skipIf(!hasWeb)('header language picker: rendered markup', () => {
     const rows = rowsOf(render('lv', '/example'));
     expect(rows.map((r) => attr(r, 'hreflang'))).toEqual(LANGS);
     expect(rows.map((r) => attr(r, 'lang'))).toEqual(LANGS);
-    expect(rows.map((r) => attr(r, 'aria-current'))).toEqual([undefined, 'true', undefined]);
-    expect(rows.map((r) => attr(r, 'href'))).toEqual(['/example', '/lv/example', '/hi/example']);
+    expect(rows.map((r) => attr(r, 'aria-current'))).toEqual([undefined, 'true', undefined, undefined]);
+    expect(rows.map((r) => attr(r, 'href'))).toEqual(['/example?lang=en', '/lv/example', '/hi/example', '/uk/example']);
   });
 
   test('the rows are written in each language’s own name, English first', () => {
     const html = render('en', '/');
-    for (const name of ['English', 'Latviešu', 'हिन्दी']) expect(html).toContain('>' + name + '<');
+    for (const name of ['English', 'Latviešu', 'हिन्दी', 'Українська']) expect(html).toContain('>' + name + '<');
     expect(html.indexOf('>English<')).toBeLessThan(html.indexOf('>Latviešu<'));
   });
 });

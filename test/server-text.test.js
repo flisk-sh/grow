@@ -7,7 +7,7 @@ import EXAMPLE from '../src/example.json';
 const text = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 const jsonLd = (h) => JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 
-describe.each(['en', 'lv', 'hi'])('server HTML of the %s home page', (lang) => {
+describe.each(['en', 'lv', 'hi', 'uk'])('server HTML of the %s home page', (lang) => {
   const html = nextPage({ index: true, lang });
   const T = STRINGS[lang];
 

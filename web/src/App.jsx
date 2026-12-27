@@ -26,7 +26,8 @@ import {GmailCard} from './cards/GmailCard.jsx';
 import {postCardFor} from './cards/PostCard.jsx';
 import {calm} from './cards/shared.jsx';
 import Cabinet from './Cabinet.jsx';
-import {LANG, PREFIX, t} from './i18n.js';
+import {LANG, PREFIX, pageAt, t} from './i18n.js';
+import {withoutLang} from './langs.js';
 import LangPill from './LangPill.jsx';
 import ExamplePlan from './ExamplePlan.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
@@ -470,7 +471,7 @@ function Nav({go, plan, id, me, step, plans}) {
       </SideNavSection>}
       <SideNavSection title={t('navWorkspace')}>
         <SideNavItem size="lg" label={t('navHome')} icon={picture('websites')} isSelected={!plan && !me} onClick={() => go('/')} />
-        <SideNavItem size="lg" label={t('navCabinet')} icon={picture('library')} isSelected={me} href="/me" />
+        <SideNavItem size="lg" label={t('navCabinet')} icon={picture('library')} isSelected={me} href={LANG === 'en' ? pageAt('/me') : '/me'} />
       </SideNavSection>
       <SideNavSection title="Flisk">
         {!isFree && <SideNavItem size="lg" label={t('navExample')} icon={picture('skills')} onClick={() => go('/example')} />}
@@ -522,7 +523,7 @@ import { trimTrailingSlashes } from './trimSlashes.js';
 const localStore = () => { try { return localStorage; } catch { return null; } };
 
 export default function App() {
-  const bare = () => location.pathname.slice(PREFIX.length);
+  const bare = () => withoutLang(location.pathname, PREFIX);
   const parse = () => { const m = bare().match(/^\/(?:p\/([0-9a-f]{12})|(example))$/); return m ? (m[1] || 'example') : ''; };
   const isMe = () => trimTrailingSlashes(location.pathname) === '/me';
   const [me, setMe] = useState(isMe);
@@ -541,7 +542,7 @@ export default function App() {
   // The path that is shown. A step only changes what comes after the # sign, and must not load the plan again.
   const shown = useRef(location.pathname);
   const read = () => { shown.current = location.pathname; setPlan(null); setError(''); setId(parse()); setMe(isMe()); };
-  const go = (path) => { history.pushState(null, '', PREFIX + path); read(); setStep(stepAt(location.hash)); setNavOpen(false); };
+  const go = (path) => { history.pushState(null, '', pageAt(path)); read(); setStep(stepAt(location.hash)); setNavOpen(false); };
   useEffect(() => {
     const f = () => { setStep(stepAt(location.hash)); setNavOpen(false); if (location.pathname !== shown.current) read(); };
     addEventListener('popstate', f); return () => removeEventListener('popstate', f);
@@ -556,7 +557,7 @@ export default function App() {
   }, [id, plan]);
   const nameOf = (p) => (p.kind === 'followers' ? '@' + p.handle : planName(p.url));
   // A plan that is ready after the person went to another page waits in the menu.
-  const onPlan = (newId, p, isWaitedFor) => { if (!isWaitedFor) { setPlans(sawPlan(localStore(), newId, nameOf(p))); return; } setMade(true); if (newId) history.pushState(null, '', PREFIX + '/p/' + newId); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
+  const onPlan = (newId, p, isWaitedFor) => { if (!isWaitedFor) { setPlans(sawPlan(localStore(), newId, nameOf(p))); return; } setMade(true); if (newId) history.pushState(null, '', pageAt('/p/' + newId)); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
   const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} /></SideNavRenderContext></MobileNav>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';

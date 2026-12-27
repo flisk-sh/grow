@@ -3,7 +3,7 @@
 import {ArrowRightIcon} from '@heroicons/react/24/outline';
 import EXAMPLE from '../../src/example.json';
 import {Logo} from './logos.jsx';
-import {LANG, PREFIX, t} from './i18n.js';
+import {LANG, pageAt, t} from './i18n.js';
 import {exampleMail, exampleMore, examplePlaces, placeName} from '../../src/example-view.js';
 
 export default function ExamplePlan() {
@@ -13,7 +13,7 @@ export default function ExamplePlan() {
     <section className="ex" aria-labelledby="ex-title">
       <div className="ex-head">
         <h2 id="ex-title">{t('exTitle')}</h2>
-        <a href={PREFIX + '/example'}>{t('example')}<ArrowRightIcon width={15} height={15} aria-hidden="true" /></a>
+        <a href={pageAt('/example')}>{t('example')}<ArrowRightIcon width={15} height={15} aria-hidden="true" /></a>
       </div>
       {/* The plan itself is written in English, whatever the language of the page: its parts say so. */}
       <div className="ex-window">

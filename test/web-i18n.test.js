@@ -4,10 +4,10 @@ import dicts from '../web/src/i18n.json';
 
 describe('web dictionaries (web/src/i18n.json)', () => {
   test('every language has exactly the English keys and no empty value', () => {
-    expect(Object.keys(dicts).sort()).toEqual(['en', 'hi', 'lv']);
+    expect(Object.keys(dicts).sort()).toEqual(['en', 'hi', 'lv', 'uk']);
     const keys = Object.keys(dicts.en).sort();
     expect(keys.length).toBe(45);
-    for (const lang of ['lv', 'hi']) expect(Object.keys(dicts[lang]).sort()).toEqual(keys);
+    for (const lang of ['lv', 'hi', 'uk']) expect(Object.keys(dicts[lang]).sort()).toEqual(keys);
     for (const d of Object.values(dicts)) for (const v of Object.values(d)) expect(typeof v === 'string' && v.length > 0).toBe(true);
   });
 

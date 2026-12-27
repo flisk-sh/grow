@@ -12,7 +12,7 @@ describe('the Astryx pages', () => {
     const get = (path, init) => handle(new Request('https://grow.flisk.si' + path, init), { DB: fakeD1() }, { cache: null });
     const first = await get('/');
     const tag = first.headers.get('etag');
-    expect(first.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(first.headers.get('cache-control')).toBe('private, max-age=300');
     expect(tag).toMatch(/^W\/"[a-f0-9]{64}"$/);
     const conditional = await get('/', { headers: { 'if-none-match': `"older", ${tag}` } });
     expect(conditional.status).toBe(304);
