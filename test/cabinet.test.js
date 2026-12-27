@@ -104,6 +104,22 @@ describe('cabinet', () => {
     const other = await session(e);
     expect((await call(e, other, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/3' })).status).toBe(404);
   });
+  test('an old post is seen after pasting, also when 300 newer ones are in the list', async () => {
+    const posts = { 1: '2020-01-01', 2: '2019-01-01' };
+    const e = { ...env(), LINK_PREVIEW: { fetch: async (u) => { const n = String(u).slice(-1); return Response.json({ url: `https://x.com/ann/status/${n}`, network: 'x', author: 'Ann', authorUrl: 'https://x.com/ann', text: 'old', date: posts[n] }); } } };
+    const c = await session(e);
+    const { id } = await (await call(e, c, '/api/sites', { url: 'https://readme.flisk.si/' })).json();
+    await e.DB.batch(Array.from({ length: 300 }, (_, i) => e.DB.prepare("INSERT INTO leads (site_id, url, source, title, text, author, author_url, at, status, found) VALUES (?, ?, 'Bluesky', '', 'x', 'x', '', ?, 'replied', ?)").bind(id, `https://b/${i}`, now, now)));
+    const top = async () => (await (await call(e, c, `/api/sites/${id}/leads`)).json()).leads.map((l) => l.url);
+    await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/1' });
+    expect((await top())[0]).toBe('https://x.com/ann/status/1');
+    await Bun.sleep(2);
+    await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/2' });
+    expect((await top()).slice(0, 2)).toEqual(['https://x.com/ann/status/2', 'https://x.com/ann/status/1']);
+    await Bun.sleep(2);
+    await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/1' });
+    expect((await top())[0]).toBe('https://x.com/ann/status/1');
+  });
   test('a visitor gets a cabinet, adds a site, finds people, marks one, tracks a listing', async () => {
     const e = env(); const c = await session(e);
     expect((await (await call(e, c, '/api/me')).json()).sites).toEqual([]);
