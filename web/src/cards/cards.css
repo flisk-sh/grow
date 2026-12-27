@@ -82,3 +82,5 @@
 .dc-text{margin:2px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px}
 .rc-discord .rc-link{color:#00a8fc}
 .co-name{display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;font-weight:500;white-space:nowrap}.co-name .logo{flex:none;border-radius:3px}
+.rc-real .x-text{min-height:0;margin:8px 16px 14px 60px;font-size:16px}.rc-real .x-who{min-width:0}.rc-real .x-who a{color:inherit;text-decoration:none;overflow-wrap:anywhere}.rc-real .x-who a:hover{text-decoration:underline}
+@media(max-width:480px){.rc-real .x-text{margin-left:12px}}

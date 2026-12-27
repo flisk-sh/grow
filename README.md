@@ -130,7 +130,7 @@ It answers `{"id", "created", "plan"}`. `GET /api/plan/<id>` reads a saved plan.
 
 **Cabinet (`/me`).** `/me` keeps three things. Your sites. The people who talk about the problem each site solves. Where you listed it.
 
-- **People talking about it**: posts from the last 14 days on Hacker News, Bluesky and GitHub issues. They match the site's search phrases, which come from its plan and can be edited. Mark each one replied or skip. Reddit blocks servers, so you get a Reddit search link instead. Grow looks at most once per site every 10 minutes.
+- **People talking about it**: posts from the last 14 days on Hacker News, Bluesky and GitHub issues. They match the site's search phrases, which come from its plan and can be edited. Mark each one replied or skip. Reddit blocks servers, so you get a Reddit search link instead. Grow looks at most once per site every 10 minutes. Found a post on X or Bluesky yourself? Paste its link, and it joins the list as a card.
 - **Where you listed it**: status (to do, submitted, live) and the link for each directory.
 - A visitor gets a cabinet in this browser at once. GitHub sign-in keeps it across browsers. A signed-in person can switch to another GitHub account; a tab opened as the first one then changes nothing. See [Configuration](#configuration).
 
