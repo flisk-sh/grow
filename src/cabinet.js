@@ -207,7 +207,7 @@ export async function cabinet(req, env, deps = {}) {
         if (listed.length) await env.DB.batch(listed.map((l) => env.DB.prepare("INSERT INTO listings (site_id, place, status, link, updated) VALUES (?, ?, 'live', ?, ?) ON CONFLICT(site_id, place) DO UPDATE SET status = 'live', link = excluded.link, updated = excluded.updated WHERE listings.status = 'todo' OR listings.link IS NULL OR listings.link = ''")
           .bind(site.id, l.place, l.link, Date.now())));
         // Drop earlier unanswered leads that the stricter match would not keep.
-        const { results: old } = await env.DB.prepare("SELECT url, source, title, text, author FROM leads WHERE site_id = ? AND status = 'new'").bind(site.id).all();
+        const { results: old } = await env.DB.prepare("SELECT url, source, title, text, author FROM leads WHERE site_id = ? AND status = 'new' AND found != 0").bind(site.id).all();
         const kws = parseKeywords(site.keywords), ex = { authors: [me?.login], owners: [name, me?.login] };
         const stale = (old || []).filter((l) => !mentions(l, kws) || !notOwn(l, ex));
         const stmts = stale.map((l) => env.DB.prepare('DELETE FROM leads WHERE site_id = ? AND url = ?').bind(site.id, l.url));
@@ -217,7 +217,7 @@ export async function cabinet(req, env, deps = {}) {
         const res = await env.DB.batch(stmts);
         added = res.slice(stale.length, -1).reduce((s, r) => s + (r?.meta?.changes || 0), 0);
         // Keep the newest leads only.
-        await env.DB.prepare('DELETE FROM leads WHERE site_id = ? AND url NOT IN (SELECT url FROM leads WHERE site_id = ? ORDER BY at DESC LIMIT ?)').bind(site.id, site.id, MAX_LEADS).run();
+        await env.DB.prepare('DELETE FROM leads WHERE site_id = ? AND found != 0 AND url NOT IN (SELECT url FROM leads WHERE site_id = ? ORDER BY at DESC LIMIT ?)').bind(site.id, site.id, MAX_LEADS).run();
       }
       return json(200, { added, next: Math.max(0, Math.ceil(wait / 60e3)) });
     }
@@ -235,14 +235,27 @@ export async function cabinet(req, env, deps = {}) {
       if (errors.length) return json(502, { error: errors[0], posted, repo });
       return json(200, { posted, repo });
     }
+    // A post you found yourself: paste its link and it joins the list, as a card (ADR 0002). `found` is 0 for these, so the
+    // clean-up of loose matches below leaves them alone.
+    if (req.method === 'POST' && action === 'leads') {
+      if (!env.LINK_PREVIEW) return json(503, { error: 'Adding a post is not set up yet.' });
+      const r = await env.LINK_PREVIEW.fetch('https://link-preview.flisk.si/api/post?url=' + encodeURIComponent(String(body.url || '').slice(0, 500)), { signal: AbortSignal.timeout(10000) }).catch(() => null);
+      const post = r && await r.json().catch(() => null);
+      if (r?.status === 400) return json(400, { error: 'Paste the link of one post on X or Bluesky.' });
+      if (r?.status === 404) return json(404, { error: 'This post is deleted, private or was never there.' });
+      if (!r?.ok || !post?.url || !post.text) return json(502, { error: 'Could not read the post now. Try again in a minute.' });
+      await env.DB.prepare("INSERT INTO leads (site_id, url, source, title, text, author, author_url, at, status, found) VALUES (?, ?, ?, '', ?, ?, ?, ?, 'new', 0) ON CONFLICT(site_id, url) DO UPDATE SET status = 'new', found = 0")
+        .bind(site.id, post.url, post.network === 'x' ? 'X' : 'Bluesky', String(post.text).slice(0, 2000), String(post.author).slice(0, 60), post.authorUrl, Date.parse(post.date) || Date.now()).run();
+      return json(200, { ok: true, url: post.url });
+    }
     if (req.method === 'GET' && action === 'leads') {
-      const { results: all } = await env.DB.prepare('SELECT url, source, title, text, author, author_url, at, status FROM leads WHERE site_id = ? ORDER BY at DESC LIMIT ?').bind(site.id, MAX_LEADS).all();
+      const { results: all } = await env.DB.prepare('SELECT url, source, title, text, author, author_url, at, status, found FROM leads WHERE site_id = ? ORDER BY at DESC LIMIT ?').bind(site.id, MAX_LEADS).all();
       // Unanswered leads that do not really use a phrase (or are your own) are dropped on every read, so old
       // loose matches vanish without waiting for the next search.
       const me = uid.startsWith('gh_') ? await env.DB.prepare(LOGIN_OF).bind(uid).first() : null;
       const name = (() => { try { return new URL(site.url).hostname.replace(/^www\./, '').split('.')[0]; } catch { return ''; } })();
       const kws = parseKeywords(site.keywords), ex = { authors: [me?.login], owners: [name, me?.login] };
-      const stale = (all || []).filter((l) => l.status === 'new' && (!mentions(l, kws) || !notOwn(l, ex)));
+      const stale = (all || []).filter((l) => l.status === 'new' && l.found !== 0 && (!mentions(l, kws) || !notOwn(l, ex)));
       if (stale.length) await env.DB.batch(stale.map((l) => env.DB.prepare('DELETE FROM leads WHERE site_id = ? AND url = ?').bind(site.id, l.url)));
       const leads = (all || []).filter((l) => !stale.includes(l));
       const { results: listings } = await env.DB.prepare('SELECT place, status, link, updated FROM listings WHERE site_id = ?').bind(site.id).all();

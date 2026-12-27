@@ -30,6 +30,11 @@ service = "citable"
 binding = "RANKER"
 service = "flisk-ranker"
 
+# A pasted X or Bluesky post becomes a lead (ADR 0002): link-preview.flisk.si reads the post (flisk-sh/link-preview).
+[[services]]
+binding = "LINK_PREVIEW"
+service = "link-preview"
+
 # Problems go to traces.flisk.si (flisk-sh/traces). Secret TRACE_KEY is this app's key there (TRACE_KEY_GROW on the traces Worker).
 [[services]]
 binding = "TRACES"

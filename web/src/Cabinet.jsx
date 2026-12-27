@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {Logo} from './logos.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
+import {RealPostCard} from './cards/RealPostCard.jsx';
 import {safeHref, withScheme, cleanPath} from './safe.js';
 
 // The cabinet at /me in the Astryx look: your sites, the people talking about the problem each one solves, where you listed it.
@@ -75,6 +76,8 @@ function Leads({id, d, reload, refresh}) {
   const [kw, setKw] = useState(s.keywords || '');
   const [filter, setFilter] = useState('new');
   const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState('');
+  const [adding, setAdding] = useState(false);
   useEffect(() => setKw(s.keywords || ''), [s.keywords]);
   const listenNow = async () => {
     setBusy(true);
@@ -82,6 +85,11 @@ function Leads({id, d, reload, refresh}) {
     setBusy(false);
   };
   const saveKw = async () => { try { const j = await api('/api/sites/' + id + '/keywords', {keywords: kw}); setKw(j.keywords); toast('Saved'); void listenNow(); } catch (e) { toast(e.message); } };
+  const addPost = async (e) => {
+    e.preventDefault(); setAdding(true);
+    try { await api('/api/sites/' + id + '/leads', {url: link.trim()}); setLink(''); setFilter('new'); toast('Added'); await reload(); refresh(); } catch (x) { toast(x.message); }
+    setAdding(false);
+  };
   const mark = (l, status) => async () => { try { await api('/api/leads', {site: id, url: l.url, status}); await reload(); refresh(); } catch (e) { toast(e.message); } };
   const counts = {new: 0, replied: 0, skip: 0};
   d.leads.forEach((l) => { counts[l.status] = (counts[l.status] || 0) + 1; });
@@ -95,13 +103,24 @@ function Leads({id, d, reload, refresh}) {
         <Button label={busy ? 'Looking…' : 'Find people now'} variant="primary" isDisabled={busy} onClick={listenNow} icon={ic(MagnifyingGlassIcon)} />
         <Button label="Search Reddit" variant="secondary" href={safeHref(d.reddit)} target="_blank" rel="noopener noreferrer" icon={<Logo name="reddit" url="https://reddit.com" size={16} />} />
       </HStack>
+      <form onSubmit={addPost}><HStack gap={2} wrap="wrap" align="end">
+        <div style={{flex: 1, minWidth: 220}}><TextInput label="Link of a post on X or Bluesky" isLabelHidden value={link} onChange={setLink} placeholder="Found one yourself? Paste a link from X or Bluesky" startIcon={ic(LinkIcon)} /></div>
+        <Button label={adding ? 'Adding…' : 'Add post'} type="submit" variant="secondary" isDisabled={adding || !link.trim()} icon={ic(PlusIcon)} />
+      </HStack></form>
       <Text type="supporting" color="secondary">{s.listened ? 'Last looked ' + ago(s.listened) + '.' : 'Not looked yet.'}</Text>
       <div><SegmentedControl label="Show posts" value={filter} onChange={setFilter}>
         {[['new', 'New'], ['replied', 'Replied'], ['skip', 'Skipped']].map(([k, label]) => <SegmentedControlItem key={k} value={k} label={label + ' ' + (counts[k] || 0)} />)}
       </SegmentedControl></div>
       {!shown.length && <Card variant="subtle"><Text color="secondary">{filter === 'new' ? 'No new posts. Press Find people now, or try wider phrases.' : 'Nothing here yet.'}</Text></Card>}
-      {shown.map((l) => (
-        <Card key={l.url} variant="subtle"><HStack gap={3} align="start" wrap="wrap" style={{opacity: l.status === 'new' ? 1 : 0.6}}>
+      {shown.map((l) => {
+        const actions = <>
+          <Button label="Open and reply" size="sm" variant="primary" href={safeHref(l.url)} target="_blank" rel="noopener noreferrer" icon={ic(ArrowTopRightOnSquareIcon)} />
+          {l.status !== 'replied' && <Button label="Mark replied" size="sm" variant="secondary" icon={ic(CheckIcon)} onClick={mark(l, 'replied')} />}
+          {l.status !== 'skip' && <Button label="Skip" size="sm" variant="ghost" onClick={mark(l, 'skip')} />}
+          {l.status !== 'new' && <Button label="Back to new" size="sm" variant="ghost" onClick={mark(l, 'new')} />}
+        </>;
+        if (l.source === 'X' || l.source === 'Bluesky') return <RealPostCard key={l.url} post={l} actions={actions} />;
+        return <Card key={l.url} variant="subtle"><HStack gap={3} align="start" wrap="wrap" style={{opacity: l.status === 'new' ? 1 : 0.6}}>
           <VStack gap={1} style={{width: 130, flex: 'none'}}>
             <HStack gap={2} align="center"><Logo name={l.source} url={l.url} size={18} /><Text weight="semibold">{l.source}</Text></HStack>
             <Text type="supporting" color="secondary">{ago(l.at)}</Text>
@@ -111,14 +130,9 @@ function Leads({id, d, reload, refresh}) {
             <Text color="secondary" style={{overflowWrap: 'anywhere'}}>{l.text}</Text>
             {l.author_url ? <Text type="supporting"><a href={safeHref(l.author_url)} target="_blank" rel="noopener noreferrer">{l.author}</a></Text> : <Text type="supporting" color="secondary">{l.author}</Text>}
           </VStack>
-          <VStack gap={2} style={{flex: 'none'}}>
-            <Button label="Open and reply" size="sm" variant="primary" href={safeHref(l.url)} target="_blank" rel="noopener noreferrer" icon={ic(ArrowTopRightOnSquareIcon)} />
-            {l.status !== 'replied' && <Button label="Mark replied" size="sm" variant="secondary" icon={ic(CheckIcon)} onClick={mark(l, 'replied')} />}
-            {l.status !== 'skip' && <Button label="Skip" size="sm" variant="ghost" onClick={mark(l, 'skip')} />}
-            {l.status !== 'new' && <Button label="Back to new" size="sm" variant="ghost" onClick={mark(l, 'new')} />}
-          </VStack>
-        </HStack></Card>
-      ))}
+          <VStack gap={2} style={{flex: 'none'}}>{actions}</VStack>
+        </HStack></Card>;
+      })}
     </Panel>
   );
 }

@@ -84,6 +84,26 @@ describe('listen', () => {
 });
 
 describe('cabinet', () => {
+  test('a pasted post joins the list and stays, though it uses none of the phrases', async () => {
+    const asked = [];
+    let answer = () => Response.json({ url: 'https://x.com/ann/status/1', network: 'x', author: 'Ann', handle: 'ann', authorUrl: 'https://x.com/ann', text: 'loading is now thinking\n\nhi', date: '2025-09-05' });
+    const e = { ...env(), LINK_PREVIEW: { fetch: async (u) => { asked.push(String(u)); return answer(); } } };
+    const c = await session(e);
+    const { id } = await (await call(e, c, '/api/sites', { url: 'https://readme.flisk.si/' })).json();
+    expect((await call(e, c, `/api/sites/${id}/leads`, { url: 'https://twitter.com/ann/status/1?s=20' })).status).toBe(200);
+    expect(asked).toEqual(['https://link-preview.flisk.si/api/post?url=https%3A%2F%2Ftwitter.com%2Fann%2Fstatus%2F1%3Fs%3D20']);
+    await call(e, c, `/api/sites/${id}/listen`, {});
+    const mine = (await (await call(e, c, `/api/sites/${id}/leads`)).json()).leads.filter((l) => l.source === 'X');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ url: 'https://x.com/ann/status/1', author: 'Ann', text: 'loading is now thinking\n\nhi', at: Date.parse('2025-09-05'), status: 'new' });
+
+    answer = () => Response.json({ error: 'gone' }, { status: 404 });
+    expect((await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/2' })).status).toBe(404);
+    answer = () => new Response('<html>', { status: 200 });
+    expect((await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/2' })).status).toBe(502);
+    const other = await session(e);
+    expect((await call(e, other, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/3' })).status).toBe(404);
+  });
   test('a visitor gets a cabinet, adds a site, finds people, marks one, tracks a listing', async () => {
     const e = env(); const c = await session(e);
     expect((await (await call(e, c, '/api/me')).json()).sites).toEqual([]);
