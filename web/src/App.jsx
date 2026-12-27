@@ -1,8 +1,9 @@
 import {useEffect, useRef, useState} from 'react';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {MobileNav, MobileNavToggle} from '@astryxdesign/core/MobileNav';
-import {Avatar} from '@astryxdesign/core/Avatar';
-import {SideNav, SideNavItem, useSideNavCollapse, SideNavSection, SideNavRenderContext} from '@astryxdesign/core/SideNav';
+import {SideNavRenderContext} from '@astryxdesign/core/SideNav';
+import {Sidebar} from '../kit/Menu.tsx';
+import {Search, configOf, liveOf} from './Menu.jsx';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Card} from '@astryxdesign/core/Card';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -13,8 +14,6 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Divider} from '@astryxdesign/core/Divider';
 import {
   ArrowTopRightOnSquareIcon, ClipboardDocumentIcon, EnvelopeIcon, PaperAirplaneIcon, BookmarkIcon, ShareIcon, ArrowDownTrayIcon, SparklesIcon,
   MagnifyingGlassIcon, ChartBarIcon, MegaphoneIcon, ListBulletIcon, WrenchScrewdriverIcon, PlusIcon, UsersIcon, MapPinIcon, ArrowRightIcon,
@@ -428,58 +427,23 @@ function Home({onPlan}) {
 }
 
 // ---------- shell ----------
-// The color pictures of the Flisk family, as in every Flisk portal.
-const picture = (name) => <Avatar src={`https://flisk.si/assets/icons/${name}.svg`} alt="" name={name} shape="rounded" size={24} tooltip={false} aria-hidden="true" />;
-// A folded menu has room for icons only.
-function NavName() {
-  const {isCollapsed} = useSideNavCollapse();
-  return <HStack gap={2} align="center"><span className="brand"><Icon icon={RocketLaunchIcon} size="sm" /></span>{!isCollapsed && <Text type="emphasized">Flisk Grow</Text>}</HStack>;
-}
-function NavTop({go, id, me, plans}) {
-  const {isCollapsed} = useSideNavCollapse();
-  if (isCollapsed) return <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isIconOnly onClick={() => go('/')} />;
-  return (
-    <VStack gap={2}>
-      {plans.length > 0 && <Selector label={t('plans')} size="lg" placeholder={t('plans')} value={plans.some((x) => x.id === id) ? id : null} options={plans.map((x) => ({value: x.id, label: x.name}))} onChange={(to) => { if (to && to !== id) go('/p/' + to + (me ? '' : location.hash)); }} />}
-      <Button label={t('navNew')} variant="secondary" icon={ic(PlusIcon)} isFullWidth onClick={() => go('/')} />
-    </VStack>
-  );
-}
-function NavFoot() {
-  const {isCollapsed} = useSideNavCollapse();
-  return isCollapsed ? null : <Text type="supporting" color="secondary">{t('navFooter')}</Text>;
-}
-
-function Nav({go, plan, id, me, step, plans}) {
+// What the menu says about Grow. The menu itself is the one of every Flisk portal (Menu.jsx and web/kit).
+function menuOf({plan, id, me, step, plans}) {
+  const here = pageAt(withoutLang(location.pathname, PREFIX));
   const steps = plan && plan.kind !== 'followers' ? STEPS : [];
   const at = steps.length ? shownStep(step, plan) : NEXT;
   // No plan is chosen yet: the same steps, opened in the example, so a visitor sees what a plan has.
   const isFree = !plan && (me || !id);
-  return (
-    <SideNav collapsible
-      header={<NavName />}
-      topContent={<NavTop go={go} id={id} me={me} plans={plans} />}
-      footer={<NavFoot />}>
-      {plan && !me && <SideNavSection title={t('navThisPlan')} isHeaderHidden>
-        {!steps.length && <SideNavItem size="lg" label={t('navThisPlan')} icon={picture('doc')} isSelected onClick={() => {}} />}
-        {steps.length > 0 && nextsOf(plan).length > 0 && <SideNavItem size="lg" label="Your next step" icon={picture('build-me-an-app')} isSelected={at === NEXT} href={stepHash(NEXT)} />}
-        {steps.map((s, i) => <SideNavItem size="lg" key={s.k} label={s.t} icon={picture(s.picture)} isSelected={at === i} href={stepHash(i)} />)}
-      </SideNavSection>}
-      {plan && !me && <Divider />}
-      {isFree && <SideNavSection title={t('navExample')}>
-        {STEPS.map((s, i) => <SideNavItem size="lg" key={s.k} label={s.t} icon={picture(s.picture)} onClick={() => go('/example' + stepHash(i))} />)}
-      </SideNavSection>}
-      <SideNavSection title={t('navWorkspace')}>
-        <SideNavItem size="lg" label={t('navHome')} icon={picture('websites')} isSelected={!plan && !me} onClick={() => go('/')} />
-        <SideNavItem size="lg" label={t('navCabinet')} icon={picture('library')} isSelected={me} href={LANG === 'en' ? pageAt('/me') : '/me'} />
-      </SideNavSection>
-      <SideNavSection title="Flisk">
-        {!isFree && <SideNavItem size="lg" label={t('navExample')} icon={picture('skills')} onClick={() => go('/example')} />}
-        <SideNavItem size="lg" label="GitHub" icon={GitHubIcon} href="https://github.com/flisk-sh/grow" target="_blank" rel="noopener noreferrer" />
-        <SideNavItem size="lg" label={t('pro')} icon={picture('chat')} href="https://chat.flisk.si" target="_blank" rel="noopener noreferrer" />
-      </SideNavSection>
-    </SideNav>
-  );
+  const path = plan && !me ? here + (steps.length ? stepHash(at) : '') : here;
+  const step_ = (base) => (s, i) => ({label: s.t, to: base + stepHash(i), picture: s.picture, icon: s.icon});
+  let rows = [];
+  if (plan && !me) rows = steps.length
+    ? [...(nextsOf(plan).length ? [{label: 'Your next step', to: here + stepHash(NEXT), picture: 'build-me-an-app', icon: ArrowRightIcon}] : []), ...steps.map(step_(here))]
+    : [{label: t('navThisPlan'), to: here, picture: 'doc', icon: DocumentTextIcon}];
+  else if (isFree) rows = STEPS.map(step_(pageAt('/example')));
+  const live = liveOf({t, pageAt, path, plans, planId: id, steps: rows, stepsTitle: isFree ? t('navExample') : undefined, isMe: me,
+    hasPlan: !isFree, cabinet: LANG === 'en' ? pageAt('/me') : '/me'});
+  return {path, live};
 }
 
 // Asks once per browser, and only after the person has made a plan and had a moment to read it: a star button and Later.
@@ -531,6 +495,7 @@ export default function App() {
   const [plan, setPlan] = useState(BOOT.plan || null);
   const [error, setError] = useState('');
   const [navOpen, setNavOpen] = useState(false);
+  const [isFinding, setIsFinding] = useState(false);
   // True once this visit has made a plan.
   const [made, setMade] = useState(false);
   const [step, setStep] = useState(() => stepAt(location.hash));
@@ -545,7 +510,9 @@ export default function App() {
   const go = (path) => { history.pushState(null, '', pageAt(path)); read(); setStep(stepAt(location.hash)); setNavOpen(false); };
   useEffect(() => {
     const f = () => { setStep(stepAt(location.hash)); setNavOpen(false); if (location.pathname !== shown.current) read(); };
-    addEventListener('popstate', f); return () => removeEventListener('popstate', f);
+    // portal:route: the menu and its search changed the address (web/kit/router.ts).
+    addEventListener('popstate', f); addEventListener('portal:route', f);
+    return () => { removeEventListener('popstate', f); removeEventListener('portal:route', f); };
   }, []);
   useEffect(() => { page.current?.scrollTo(0, 0); }, [step, id, me]);
   useEffect(() => { if (plan && id && id !== 'example' && !me) setPlans(sawPlan(localStore(), id, nameOf(plan))); }, [plan, id, me]);
@@ -558,7 +525,11 @@ export default function App() {
   const nameOf = (p) => (p.kind === 'followers' ? '@' + p.handle : planName(p.url));
   // A plan that is ready after the person went to another page waits in the menu.
   const onPlan = (newId, p, isWaitedFor) => { if (!isWaitedFor) { setPlans(sawPlan(localStore(), newId, nameOf(p))); return; } setMade(true); if (newId) history.pushState(null, '', pageAt('/p/' + newId)); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
-  const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer-content"><Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} /></SideNavRenderContext></MobileNav>;
+  const menu = menuOf({plan, id, me, step, plans});
+  const config = configOf({t, pageAt});
+  const sidebar = <Sidebar config={config} live={menu.live} path={menu.path} onSearch={() => setIsFinding(true)} />;
+  // "drawer" draws the menu's rows only: the heading and the icons at the foot belong to the sidebar.
+  const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer">{sidebar}</SideNavRenderContext></MobileNav>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
   const home = !me && !error && !id && !plan;
@@ -571,7 +542,7 @@ export default function App() {
   return (
     <AppShell height="fill" className={home ? 'is-home' : undefined} variant={home ? 'surface' : 'elevated'} mobileNav={{hasToggle: false, isOpen: navOpen, onOpenChange: setNavOpen, content: drawer}}
       topNav={topBar}
-      sideNav={<Nav go={go} plan={plan} id={id} me={me} step={step} plans={plans} />}>
+      sideNav={sidebar}>
       <div ref={page} style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
           : id && !plan ? <div className="page"><Text color="secondary">{t('loading')}</Text></div>
@@ -579,6 +550,7 @@ export default function App() {
           : <Home onPlan={onPlan} />}
       </div>
       {made && plan && <StarAsk />}
+      <Search config={config} live={menu.live} isOpen={isFinding} setIsOpen={setIsFinding} />
     </AppShell>
   );
 }

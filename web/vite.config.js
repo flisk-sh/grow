@@ -5,7 +5,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   // The theme's fonts.css (Figtree) is replaced by an empty file: Flisk Sans is the typeface (see src/app.css).
-  resolve: {alias: [{find: /^@astryxdesign\/theme-neutral\/fonts\.css$/, replacement: new URL('./src/no-fonts.css', import.meta.url).pathname}]},
+  resolve: {alias: [{find: /^@astryxdesign\/theme-neutral\/fonts\.css$/, replacement: new URL('./src/no-fonts.css', import.meta.url).pathname},
+    {find: /^recharts$/, replacement: new URL('./src/no-charts.js', import.meta.url).pathname}]},
   build: {
     outDir: 'dist',
     assetsInlineLimit: 100000000,

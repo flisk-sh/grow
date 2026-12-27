@@ -29,9 +29,11 @@ describe('start page', () => {
   });
 
   test('the side menu is on the start page too, with the steps of the example plan', () => {
-    expect(app).toContain('sideNav={<Nav ');
+    // The menu is the kit's (web/kit), on every page of the app.
+    expect(app).toContain("import {Sidebar} from '../kit/Menu.tsx';");
+    expect(app).toContain('sideNav={sidebar}');
     expect(app).toContain("const isFree = !plan && (me || !id);");
-    expect(app).toContain("go('/example' + stepHash(i))");
+    expect(app).toContain("step_(pageAt('/example'))");
   });
 
   test('every step in the side menu has its own color picture', () => {
