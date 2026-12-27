@@ -11,7 +11,7 @@ import { NEXT_CSS, NEXT_CSS_PATH, NEXT_FONTS, NEXT_JS, NEXT_JS_PATH } from './ve
 const THEME_COLORS = '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">';
 const ICONS = '<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
 const YEAR = 'public, max-age=31536000, immutable';
-const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN' };
+const OG_LOCALE = { en: 'en_US', lv: 'lv_LV', hi: 'hi_IN', uk: 'uk_UA' };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // What the server sends for the home page, for crawlers and people without scripts: the heading, the lead, the link box

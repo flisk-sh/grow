@@ -1,9 +1,10 @@
 import {useEffect, useRef} from 'react';
 import {GlobeAltIcon, CheckIcon} from '@heroicons/react/24/outline';
-import {closeIfOutside, closeOnEscape, langRows} from './langs.js';
+import {choiceCookies, closeIfOutside, closeOnEscape, langRows} from './langs.js';
 
 // The language picker in the header: a pill with a globe and the current short label. Opens a list of the site's languages.
-// A real <details>/<summary>: the keyboard works, Escape and a click outside close it. Links only, never a redirect by browser language.
+// A real <details>/<summary>: the keyboard works, Escape and a click outside close it. Links; a click also
+// remembers the language for every flisk.si site.
 export default function LangPill({current, pagePath}) {
   const ref = useRef(null);
   useEffect(() => {
@@ -23,7 +24,8 @@ export default function LangPill({current, pagePath}) {
       <ul className="lang-menu">
         {langRows(current, pagePath).map((r) => (
           <li key={r.code}>
-            <a href={r.href} hrefLang={r.code} lang={r.code} aria-current={r.current ? 'true' : undefined}>
+            <a href={r.href} hrefLang={r.code} lang={r.code} aria-current={r.current ? 'true' : undefined}
+              onClick={() => { for (const cookie of choiceCookies(r.code, location)) document.cookie = cookie; }}>
               <span>{r.name}</span>{r.current && <CheckIcon className="lang-check" aria-hidden="true" />}
             </a>
           </li>

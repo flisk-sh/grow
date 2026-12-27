@@ -27,6 +27,7 @@ The app sets these cookies:
 - `__Host-flisk_grow`: kept for 30 days
 - `__Host-flisk_grow_state`: kept for 600 seconds
 - `grow_s`: kept for 30 days
+- `flisk_lang`: the language you pick in the menu, for every flisk.si site, kept for a year
 
 ## Other services
 

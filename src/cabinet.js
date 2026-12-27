@@ -10,6 +10,7 @@ import { LOGO_BODY, LOGO_HEAD } from './ui-shared.js';
 import { findListings } from './found.js';
 import { findRepo, jobsFor, postJobs } from './jobs.js';
 import { fliskSession } from './flisk-session.js';
+import { langFor } from './i18n.js';
 import { nextPage } from './next.js';
 
 const COOKIE = 'grow_s'; // the anonymous cookie only; a signed-in person has the shared __Host-flisk_grow cookie
@@ -109,7 +110,7 @@ export async function cabinet(req, env, deps = {}) {
     const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si https://raw.githubusercontent.com; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://*.flisk.si; frame-ancestors 'none'" };
     if (!classic) headers['content-security-policy'] = headers['content-security-policy'].replace("img-src 'self' data: https://flisk.si", "img-src 'self' data: https://flisk.si https://ranker.flisk.si");
     if (env.SESSION_SECRET && !(await userId(req, env))) headers['set-cookie'] = await sessionCookie(env, 'a_' + rand(8));
-    return new Response(classic ? cabinetPage() : nextPage({ index: false, bare: true }), { headers });
+    return new Response(classic ? cabinetPage() : nextPage({ index: false, bare: true, lang: langFor(req, url) }), { headers });
   }
 
   // Sign-in through login.flisk.si: one Flisk sign-in for every site, no GitHub app or secret of our own.

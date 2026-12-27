@@ -4,7 +4,7 @@ import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, 
 import { feedback } from './feedback.js';
 import { EXAMPLE } from './example.js';
 import { page } from './page.js';
-import { LANGS, SITE, splitLang } from './i18n.js';
+import { LANGS, SHELL, SITE, langFor, splitLang } from './i18n.js';
 import { nextAsset, nextPage, notFoundPage } from './next.js';
 import { cabinet } from './cabinet.js';
 import { clicks } from './clicks.js';
@@ -28,7 +28,7 @@ const homeUrl = (l) => SITE + (l === 'en' ? '/' : `/${l}/`);
 const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
   + LANGS.map((l) => `<url><loc>${homeUrl(l)}</loc>${LANGS.map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${homeUrl(a)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/></url>`).join('')
   + '</urlset>';
-const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nDisallow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
+const ROBOTS = 'User-agent: *\nAllow: /$\nAllow: /lv/$\nAllow: /hi/$\nAllow: /uk/$\nDisallow: /llms.txt\nDisallow: /p/\nDisallow: /lv/p/\nDisallow: /hi/p/\nDisallow: /uk/p/\nDisallow: /me\nDisallow: /auth/\nDisallow: /api/\nDisallow: /*?\n\nSitemap: https://grow.flisk.si/sitemap.xml\n';
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/grow/security/advisories/new
 Expires: 2028-06-01T00:00:00Z
 Preferred-Languages: en
@@ -117,9 +117,10 @@ async function route(req, env, deps = {}) {
   if (req.method === 'GET' || req.method === 'HEAD') {
     const asset = path.startsWith('/_app/') ? nextAsset(path) : null;
     if (asset) return asset;
-    // A language lives under its own prefix (/lv/, /lv/example, /lv/p/<id>); English stays at the root.
-    const { lang, path: lp } = splitLang(path);
-    if (lp === '/example') return nextHtml(nextPage({ planId: 'example', share: { host: lang === 'lv' ? 'piemērs' : lang === 'hi' ? 'उदाहरण' : 'an example', summary: EXAMPLE.product }, index: false, lang }));
+    // A language lives under its own prefix (/lv/, /lv/example, /lv/p/<id>); an address without one follows the visitor.
+    const lp = splitLang(path).path;
+    const lang = langFor(req, url);
+    if (lp === '/example') return nextHtml(nextPage({ planId: 'example', share: { host: SHELL[lang].example, summary: EXAMPLE.product }, index: false, lang }));
     if (lp === '/') {
       // A link with ?url= only fills the box: a plan costs a model call, so a person presses the button.
       // A filled-in or tracked link is never indexed: the page says so in a meta tag and, for crawlers that read only headers, here.
@@ -129,7 +130,10 @@ async function route(req, env, deps = {}) {
 
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
       const tag = '"' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') + '"';
-      const headers = { 'cache-control': 'public, max-age=300', etag: `W/${tag}` };
+      // Without a prefix the page depends on the visitor, so no shared cache may keep it.
+      const headers = lp === path
+        ? { 'cache-control': 'private, max-age=300', vary: 'Accept-Language, Cookie', etag: `W/${tag}` }
+        : { 'cache-control': 'public, max-age=300', etag: `W/${tag}` };
       const matches = req.headers.get('if-none-match')?.split(',').some((value) => {
         const candidate = value.trim();
         return candidate === '*' || candidate.replace(/^W\//, '') === tag;
@@ -264,7 +268,7 @@ async function route(req, env, deps = {}) {
 
   if (path.startsWith('/api/')) return json(404, { error: 'not found' });
   if (req.method === 'GET' && path !== '/api' && !path.startsWith('/_app/')) {
-    return html(notFoundPage(splitLang(path).lang), { 'x-robots-tag': 'noindex, nofollow' }, 404);
+    return html(notFoundPage(langFor(req, url)), { 'x-robots-tag': 'noindex, nofollow' }, 404);
   }
   return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
 }

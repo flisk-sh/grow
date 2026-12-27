@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { nextPage } from '../src/next.js';
-import { LANGS, SHELL, splitLang } from '../src/i18n.js';
+import { LANGS, SHELL, fromBrowser, splitLang } from '../src/i18n.js';
 import { handle } from '../src/index.js';
 import { makeApp } from './fixtures.js';
 
@@ -10,7 +10,7 @@ const byCode = (a, b) => a.localeCompare(b);
 
 // The full hreflang set every home page carries, whichever language it is in.
 const expectHreflangs = (h) => {
-  for (const [c, u] of [['en', '/'], ['lv', '/lv/'], ['hi', '/hi/'], ['x-default', '/']]) expect(h).toContain(`hreflang="${c}" href="https://grow.flisk.si${u}"`);
+  for (const [c, u] of [['en', '/'], ['lv', '/lv/'], ['hi', '/hi/'], ['uk', '/uk/'], ['x-default', '/']]) expect(h).toContain(`hreflang="${c}" href="https://grow.flisk.si${u}"`);
 };
 
 describe('languages', () => {
@@ -54,8 +54,8 @@ describe('languages', () => {
     for (const l of LANGS) expect(Object.keys(SHELL[l]).sort(byCode)).toEqual(Object.keys(SHELL.en).sort(byCode));
   });
 
-  describe.each([['lv', 'Latvian'], ['hi', 'Hindi']])('/%s/ (%s)', (code) => {
-    test('serves the language, the bare path redirects to it, and the browser language never redirects', async () => {
+  describe.each([['lv', 'Latvian'], ['hi', 'Hindi'], ['uk', 'Ukrainian']])('/%s/ (%s)', (code) => {
+    test('serves the language, the bare path redirects to it, and / shows a browser its language in place', async () => {
       const s = setup();
       const page = await s.get(`/${code}/`);
       expect(page.status).toBe(200);
@@ -63,9 +63,9 @@ describe('languages', () => {
       const bare = await s.get(`/${code}`);
       expect(bare.status).toBe(301);
       expect(bare.headers.get('location')).toBe(`/${code}/`);
-      const en = await handle(new Request('https://grow.flisk.si/', { headers: { 'accept-language': `${code}-IN,${code};q=0.9` } }), s.env, s.deps);
-      expect(en.status).toBe(200);
-      expect(await en.text()).toContain('<html lang="en">');
+      const own = await handle(new Request('https://grow.flisk.si/', { headers: { 'accept-language': `${code}-IN,${code};q=0.9` } }), s.env, s.deps);
+      expect(own.status).toBe(200);
+      expect(await own.text()).toContain(`<html lang="${code}">`);
       expect((await s.get('/fr/')).status).not.toBe(200);
     });
 
@@ -88,5 +88,43 @@ describe('languages', () => {
     expect(splitLang('/me')).toEqual({ lang: 'en', path: '/me' });
   });
 
+  describe('an address without a language follows the visitor (docs/adr/0001)', () => {
+    const langOf = async (path, headers = {}) => {
+      const s = setup();
+      const res = await handle(new Request('https://grow.flisk.si' + path, { headers }), s.env, s.deps);
+      return /<html lang="([a-z]+)"/.exec(await res.text())[1];
+    };
+    test('the address, then ?lang=, then the choice, then the browser, then English', async () => {
+      const all = { cookie: 'flisk_lang=hi', 'accept-language': 'uk' };
+      expect(await langOf('/lv/?lang=en', all)).toBe('lv');
+      expect(await langOf('/?lang=en', all)).toBe('en');
+      expect(await langOf('/', all)).toBe('hi');
+      expect(await langOf('/', { 'accept-language': 'uk' })).toBe('uk');
+      expect(await langOf('/')).toBe('en');
+    });
 
+    test('the shared choice comes last in the cookie header and counts; one we do not have leaves it to the browser', async () => {
+      expect(await langOf('/', { cookie: 'a=1; flisk_lang=lv; flisk_lang=uk' })).toBe('uk');
+      expect(await langOf('/', { cookie: 'flisk_lang=nl', 'accept-language': 'lv' })).toBe('lv');
+      expect(await langOf('/', { cookie: 'my_flisk_lang=uk' })).toBe('en');
+    });
+
+    test('the example, a plan, the cabinet and a missing page do the same', async () => {
+      for (const path of ['/example', '/p/0123456789ab', '/p/none', '/me', '/no-such-page']) expect(await langOf(path, { cookie: 'flisk_lang=uk' })).toBe('uk');
+    });
+
+    test('no shared cache keeps a page that depends on the visitor', async () => {
+      const s = setup();
+      const own = await s.get('/');
+      expect(own.headers.get('cache-control')).toBe('private, max-age=300');
+      expect(own.headers.get('vary')).toBe('Accept-Language, Cookie');
+      expect((await s.get('/uk/')).headers.get('cache-control')).toBe('public, max-age=300');
+    });
+
+    test('the browser list is read by weight', () => {
+      expect(fromBrowser('nl, uk;q=0.8, en;q=0.9')).toBe('en');
+      expect(fromBrowser('uk-UA,uk;q=0.9,en;q=0.8')).toBe('uk');
+      for (const none of [null, '', 'nl', 'uk;q=0', 'uk;q=x', '*']) expect(fromBrowser(none)).toBe('');
+    });
+  });
 });
