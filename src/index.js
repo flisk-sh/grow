@@ -1,4 +1,5 @@
 // grow.flisk.si: paste a link, get a plan to find the first customers. No sign-in. Plans are kept 30 days at /p/<id>.
+import OPENAPI from './openapi.json' with { type: 'json' };
 import { trimEndChars } from './textutil.js';
 import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, makePlan, profileOf, rankerFor, rewriteItem, soonNetwork } from './plan.js';
 import { feedback } from './feedback.js';
@@ -14,6 +15,8 @@ import { OG_IMAGE_PNG } from './og-image.js';
 import { sendTrace, traced } from './trace.js';
 
 const DAY_MS = 864e5;
+// The limits a day start again at 00:00 UTC.
+const untilTomorrow = () => ({ 'retry-after': String(Math.ceil((DAY_MS - (Date.now() % DAY_MS)) / 1000)) });
 // Static crawler files: a day of browser/CDN caching saves a Worker invocation on every crawl.
 const STATIC_CACHE = 'public, max-age=86400';
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', ...extra } });
@@ -42,6 +45,7 @@ const LLMS = `# Flisk Grow
 
 - [Home](https://grow.flisk.si/)
 - API: POST https://grow.flisk.si/api/plan with {"url": "https://..."} answers {"id", "plan"}; GET /api/plan/<id> reads a saved plan.
+- [Description of the API](https://grow.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers
 - Saved plans live at https://grow.flisk.si/p/<id> for 30 days.
 `;
 const TOUCH_ICON_PNG = Uint8Array.from(atob(TOUCH_PNG_BASE64), (c) => c.charCodeAt(0));
@@ -83,6 +87,7 @@ async function route(req, env, deps = {}) {
   if (path === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain', 'cache-control': STATIC_CACHE } });
   if (path === '/.well-known/security.txt') return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
   if (path === '/sitemap.xml') return new Response(SITEMAP, { headers: { 'content-type': 'application/xml', 'cache-control': STATIC_CACHE } });
+  if (path === '/openapi.json') return new Response(JSON.stringify(OPENAPI), { headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' } });
   if (path === '/llms.txt') return new Response(LLMS, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (path === '/icon.svg' || path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
   if (path === '/apple-touch-icon.png') return new Response(TOUCH_ICON_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
@@ -200,9 +205,9 @@ async function route(req, env, deps = {}) {
     const perVisitor = Number(env.PLANS_PER_VISITOR) || 3;
     const perDay = Number(env.PLANS_PER_DAY) || 20;
     const ip = req.headers.get('cf-connecting-ip') || 'local';
-    if (await visitorCount(ip, false, cache) >= perVisitor) return json(429, { error: `You made ${perVisitor} plans today, the free limit. Come back tomorrow (00:00 UTC).` });
+    if (await visitorCount(ip, false, cache) >= perVisitor) return json(429, { error: `You made ${perVisitor} plans today, the free limit. Come back tomorrow (00:00 UTC).` }, untilTomorrow());
     const used = (await env.DB.prepare('SELECT n FROM days WHERE day = ?').bind(today()).first())?.n ?? 0;
-    if (used >= perDay) return json(429, { error: `Today's ${perDay} free plans are made. Come back tomorrow (00:00 UTC).` });
+    if (used >= perDay) return json(429, { error: `Today's ${perDay} free plans are made. Come back tomorrow (00:00 UTC).` }, untilTomorrow());
     if (!env.INFERENCE_KEY) return json(503, { error: 'The model is not set up on this server yet.' });
 
     const model = modelFor(env, fetchImpl);
@@ -247,9 +252,9 @@ async function route(req, env, deps = {}) {
     if (plan.generic) return json(400, { error: 'This is the general guide. Make a plan for your link first.' });
     const ip = req.headers.get('cf-connecting-ip') || 'local';
     const perVisitor = Number(env.REWRITES_PER_VISITOR) || 20, perDay = Number(env.REWRITES_PER_DAY) || 300;
-    if (await visitorCount('rw:' + ip, false, cache) >= perVisitor) return json(429, { error: `You rewrote ${perVisitor} items today, the free limit. Come back tomorrow (00:00 UTC).` });
+    if (await visitorCount('rw:' + ip, false, cache) >= perVisitor) return json(429, { error: `You rewrote ${perVisitor} items today, the free limit. Come back tomorrow (00:00 UTC).` }, untilTomorrow());
     const used = (await env.DB.prepare('SELECT n FROM days WHERE day = ?').bind('rw:' + today()).first())?.n ?? 0;
-    if (used >= perDay) return json(429, { error: "Today's free rewrites are used. Come back tomorrow (00:00 UTC)." });
+    if (used >= perDay) return json(429, { error: "Today's free rewrites are used. Come back tomorrow (00:00 UTC)." }, untilTomorrow());
     const model = modelFor(env, fetchImpl);
     if (!model) return json(503, { error: 'The model is not set up on this server yet.' });
     const tweak = b?.tweak ? (Object.hasOwn(TWEAKS, b.tweak) ? TWEAKS[b.tweak] : null) : String(b?.note ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 120);
