@@ -222,3 +222,22 @@ describe('cabinet', () => {
     expect((await (await call(e, c, '/api/me')).json()).sites.map((x) => x.url)).toEqual(['https://mine.example/']);
   });
 });
+
+test('the searches are asked for the phrase as written', async () => {
+  const asked = [];
+  await listen(['air quality'], { fetch: async (u) => { asked.push(new URL(u)); return new Response('{}'); } });
+  const q = (host, name) => asked.find((u) => u.hostname === host).searchParams.get(name);
+  expect(q('hn.algolia.com', 'query')).toBe('"air quality"');
+  expect(q('hn.algolia.com', 'advancedSyntax')).toBe('true');
+  expect(q('api.bsky.app', 'q')).toBe('"air quality"');
+  expect(q('api.github.com', 'q')).toStartWith('"air quality" in:title,body');
+});
+
+test('a phrase far down a long post is kept and still counts when the lead is read again', async () => {
+  const body = `${'word '.repeat(300)}we need better air quality at school. ${'more '.repeat(100)}`;
+  const items = [{ html_url: 'https://github.com/a/b/issues/1', title: 'Plan', body, created_at: new Date().toISOString(), user: { login: 'x' } }];
+  const found = await listen(['air quality'], { fetch: async (u) => Response.json(new URL(u).hostname === 'api.github.com' ? { items } : {}) });
+  expect(found).toHaveLength(1);
+  expect(found[0].text.length).toBeLessThanOrEqual(400);
+  expect(mentions(found[0], ['air quality'])).toBe(true);
+});
