@@ -18,6 +18,11 @@ const MAX_AGE_S = 30 * 86400; // the anonymous cookie, and the longest its token
 export const auth = fliskSession({ slug: 'grow', days: 30 });
 // The shared file needs the site's address. A copy that does not set PUBLIC_ORIGIN uses the address of the request.
 const sessionEnv = (env, req) => (env.PUBLIC_ORIGIN ? env : { ...env, PUBLIC_ORIGIN: new URL(req.url).origin });
+// A page that was opened as one account does nothing after a switch to another one (flisk-sh/connectors ADR 0133, rule 3). The page
+// sends the GitHub id it was drawn for. A page without the id is from before this check, or of a visitor who is not signed in.
+const OLD_TAB = 'You switched to another account in another tab. Nothing was changed.';
+const isOldTab = (as, person) => Boolean(as && person) && as !== String(person.id);
+const oldTabPage = () => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>You are still signed in · Flisk Grow</title><style>${CSS}</style></head><body><main class="wrap" style="padding-top:64px"><h1>You are still signed in</h1><p>${OLD_TAB} <a href="/me">Open my cabinet</a></p></main></body></html>`, { status: 409, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 const LISTEN_EVERY_MS = 10 * 60e3;
 const MAX_SITES = 10;
 const MAX_LEADS = 300;
@@ -125,6 +130,7 @@ export async function cabinet(req, env, deps = {}) {
     return user ? finishSignIn(req, env, user) : auth.failed(site, '/me?signin=failed');
   }
   if (path === '/auth/out') {
+    if (isOldTab(url.searchParams.get('as'), await auth.read(req, sessionEnv(env, req)))) return oldTabPage();
     const headers = new Headers({ location: '/me' });
     headers.append('set-cookie', auth.signOut(sessionEnv(env, req)));
     headers.append('set-cookie', setCookie(COOKIE, '', 0));
@@ -135,7 +141,11 @@ export async function cabinet(req, env, deps = {}) {
   if (!env.SESSION_SECRET) return json(503, { error: 'The cabinet is not set up on this server yet.' });
   // Writes come only from this site's own page.
   if (req.method !== 'GET' && !auth.fromOurPages(req, sessionEnv(env, req))) return json(403, { error: 'Not allowed from another site.' });
-  const uid = await userId(req, env);
+  const person = await auth.read(req, sessionEnv(env, req));
+  if (isOldTab(req.headers.get('x-flisk-account'), person)) return json(409, { error: `${OLD_TAB} Reload this page.` });
+  // Signed out in another tab: a site added here would go to this browser's anonymous cabinet, and from there to whoever signs in next.
+  if (req.headers.get('x-flisk-account') && !person) return json(409, { error: 'You are signed out. Nothing was changed. Reload this page.' });
+  const uid = person ? `gh_${person.id}` : await anonId(req, env);
   if (!uid) return json(401, { error: 'Open grow.flisk.si/me to start your cabinet.' });
   const sent = req.method === 'POST' ? await req.json().catch(() => null) : null;
   const body = sent && typeof sent === 'object' && !Array.isArray(sent) ? sent : {}; // JSON null, numbers and arrays count as no body
@@ -146,7 +156,7 @@ export async function cabinet(req, env, deps = {}) {
       (SELECT COUNT(*) FROM leads l WHERE l.site_id = s.id AND l.status = 'new') AS new_leads,
       (SELECT COUNT(*) FROM listings x WHERE x.site_id = s.id AND x.status != 'todo') AS listed
       FROM sites s WHERE s.user_id = ? ORDER BY s.created DESC`).bind(uid).all();
-    return json(200, { user: user ? { login: user.login } : null, signIn: auth.ready(env), sites, listings: LISTINGS.map((l) => ({ name: l.name, url: l.url, why: l.why })) });
+    return json(200, { user: user ? { login: user.login, id: person.id } : null, signIn: auth.ready(env), sites, listings: LISTINGS.map((l) => ({ name: l.name, url: l.url, why: l.why })) });
   }
 
   if (req.method === 'POST' && path === '/api/sites') {
@@ -287,21 +297,23 @@ const button = (label, fn, cls) => { const b = el('button', 'btn' + (cls ? ' ' +
 const host = (u) => { try { const x = new URL(u), h = x.host.replace(/^(www|mobile)[.]/, ''), p = x.pathname.split('/').filter(Boolean); if (/^(x|twitter)[.]com$/.test(h) && p[0]) return '@' + p[0] + ' on X'; if (h === 'bsky.app' && p[0] === 'profile' && p[1]) return '@' + p[1] + ' on Bluesky'; return x.host; } catch (e) { return u; } };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 async function api(path, body) {
-  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const as = ME && ME.user ? { 'x-flisk-account': String(ME.user.id) } : {};
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', ...as }, body: JSON.stringify(body) } : { headers: as });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Something went wrong.');
   return j;
 }
 // The org bar (flisk.si/assets/bar.js) reads the login from [data-flisk-login]: that element's whole text must be the login, so it gets its own span.
+// Its Log out sends data-flisk-as, the account of this page, so an old tab cannot sign out another account.
 // ME.user is only set for a GitHub session (gh_), never for the anonymous a_ one; the pattern is a second guard.
 const GH_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
-const whoNodes = (user) => { const lg = el('span', 'who-am', user.login); if (GH_LOGIN.test(String(user.login))) lg.setAttribute('data-flisk-login', ''); return [el('span', 'who-am', 'Signed in as '), lg, ' ']; };
+const whoNodes = (user) => { const lg = el('span', 'who-am', user.login); if (GH_LOGIN.test(String(user.login))) { lg.setAttribute('data-flisk-login', ''); lg.setAttribute('data-flisk-as', String(user.id)); } return [el('span', 'who-am', 'Signed in as '), lg, ' ']; };
 let ME = null; let CUR = new URLSearchParams(location.search).get('site') || ''; let FILTER = 'new';
 
 async function start() {
   try { ME = await api('/api/me'); } catch (e) { $('#err').textContent = e.message; return; }
   const who = $('#who'); who.replaceChildren();
-  if (ME.user) { who.append(...whoNodes(ME.user)); const a = el('a', 'btn', 'Sign out'); a.href = '/auth/out'; who.append(a); }
+  if (ME.user) { who.append(...whoNodes(ME.user)); const sw = el('a', 'btn', 'Switch account'); sw.href = '/auth/start?switch=1'; const a = el('a', 'btn', 'Sign out'); a.href = '/auth/out?as=' + ME.user.id; who.append(sw, ' ', a); }
   else if (ME.signIn) { who.append(el('span', 'who-am', 'Kept in this browser. ')); const a = el('a', 'btn go', 'Start free with GitHub'); a.href = '/auth/start?utm_source=grow&utm_medium=cta&utm_campaign=free-key'; who.append(a, el('span', 'who-am', ' No card. Free to start.')); }
   else who.append(el('span', 'who-am', 'Kept in this browser.'));
   if (!ME.sites.find((s) => s.id === CUR)) CUR = ME.sites[0] ? ME.sites[0].id : '';
