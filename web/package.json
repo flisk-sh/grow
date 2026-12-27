@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "kit": "bun scripts/kit.ts",
     "build": "vite build && bun ../scripts/embed-web.mjs"
   },
   "dependencies": {

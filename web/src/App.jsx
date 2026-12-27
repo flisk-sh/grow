@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {MobileNav, MobileNavToggle} from '@astryxdesign/core/MobileNav';
+import {MobileNavToggle} from '@astryxdesign/core/MobileNav';
 import {SideNavRenderContext} from '@astryxdesign/core/SideNav';
 import {Sidebar} from '../kit/Menu.tsx';
 import {Search, configOf, liveOf} from './Menu.jsx';
@@ -434,15 +434,18 @@ function menuOf({plan, id, me, step, plans}) {
   const at = steps.length ? shownStep(step, plan) : NEXT;
   // No plan is chosen yet: the same steps, opened in the example, so a visitor sees what a plan has.
   const isFree = !plan && (me || !id);
-  const path = plan && !me ? here + (steps.length ? stepHash(at) : '') : here;
-  const step_ = (base) => (s, i) => ({label: s.t, to: base + stepHash(i), picture: s.picture, icon: s.icon});
+  const cabinet = LANG === 'en' ? pageAt('/me') : '/me';
+  const hash = plan && steps.length ? stepHash(at) : '';
+  // A step of the page that is open is linked by its "#" alone, so the browser never loads the page again and loses an unsaved plan.
+  const path = me ? cabinet : hash || here;
+  const step_ = (base, whole) => (s, i) => ({label: s.t, to: base + stepHash(i), full: whole + stepHash(i), picture: s.picture, icon: s.icon});
   let rows = [];
   if (plan && !me) rows = steps.length
-    ? [...(nextsOf(plan).length ? [{label: 'Your next step', to: here + stepHash(NEXT), picture: 'build-me-an-app', icon: ArrowRightIcon}] : []), ...steps.map(step_(here))]
+    ? [...(nextsOf(plan).length ? [{label: 'Your next step', to: stepHash(NEXT), full: here + stepHash(NEXT), picture: 'build-me-an-app', icon: ArrowRightIcon}] : []), ...steps.map(step_('', here))]
     : [{label: t('navThisPlan'), to: here, picture: 'doc', icon: DocumentTextIcon}];
-  else if (isFree) rows = STEPS.map(step_(pageAt('/example')));
-  const live = liveOf({t, pageAt, path, plans, planId: id, steps: rows, stepsTitle: isFree ? t('navExample') : undefined, isMe: me,
-    hasPlan: !isFree, cabinet: LANG === 'en' ? pageAt('/me') : '/me'});
+  else if (isFree) rows = STEPS.map(step_(pageAt('/example'), pageAt('/example')));
+  const live = liveOf({t, pageAt, plans, planId: id, hash, steps: rows, stepsTitle: isFree ? t('navExample') : undefined, isMe: me,
+    hasPlan: !isFree, cabinet});
   return {path, live};
 }
 
@@ -528,8 +531,8 @@ export default function App() {
   const menu = menuOf({plan, id, me, step, plans});
   const config = configOf({t, pageAt});
   const sidebar = <Sidebar config={config} live={menu.live} path={menu.path} onSearch={() => setIsFinding(true)} />;
-  // "drawer" draws the menu's rows only: the heading and the icons at the foot belong to the sidebar.
-  const drawer = <MobileNav header="Flisk Grow"><SideNavRenderContext value="drawer">{sidebar}</SideNavRenderContext></MobileNav>;
+  // On a phone the sidebar draws its own drawer: "drawer" leaves out the icons at its foot.
+  const drawer = <SideNavRenderContext value="drawer">{sidebar}</SideNavRenderContext>;
   // The same page in another language: the example and a saved plan have routes in every language; the cabinet and an unsaved plan use the home.
   const pagePath = id === 'example' ? '/example' : id && id !== 'guide' && !me ? '/p/' + id : '/';
   const home = !me && !error && !id && !plan;
@@ -550,7 +553,7 @@ export default function App() {
           : <Home onPlan={onPlan} />}
       </div>
       {made && plan && <StarAsk />}
-      <Search config={config} live={menu.live} isOpen={isFinding} setIsOpen={setIsFinding} />
+      <Search config={config} live={menu.live} prefix={PREFIX} isOpen={isFinding} setIsOpen={setIsFinding} />
     </AppShell>
   );
 }

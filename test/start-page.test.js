@@ -33,7 +33,7 @@ describe('start page', () => {
     expect(app).toContain("import {Sidebar} from '../kit/Menu.tsx';");
     expect(app).toContain('sideNav={sidebar}');
     expect(app).toContain("const isFree = !plan && (me || !id);");
-    expect(app).toContain("step_(pageAt('/example'))");
+    expect(app).toContain("step_(pageAt('/example'), pageAt('/example'))");
   });
 
   test('every step in the side menu has its own color picture', () => {
