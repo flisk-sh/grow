@@ -1,4 +1,5 @@
 // grow.flisk.si: paste a link, get a plan to find the first customers. No sign-in. Plans are kept 30 days at /p/<id>.
+import { AVATAR } from './listen.js';
 import { trimEndChars } from './textutil.js';
 import { TWEAKS, cleanBrief, cleanLinks, genericFollowers, githubRepo, httpUrl, makePlan, profileOf, rankerFor, rewriteItem, soonNetwork } from './plan.js';
 import { feedback } from './feedback.js';
@@ -97,6 +98,19 @@ async function route(req, env, deps = {}) {
     const r = await fetchImpl(`https://icons.duckduckgo.com/ip3/${lm[1]}.ico`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
     const res = new Response(r?.ok ? r.body : ICON_SVG, { headers: { 'content-type': r?.ok ? (r.headers.get('content-type') || 'image/x-icon') : 'image/svg+xml', 'cache-control': 'public, max-age=604800' } });
     if (cacheable && r?.ok) await cache.put(req, res.clone());
+    return res;
+  }
+  // The photo on a post card, the same way: only from X's and Bluesky's own picture hosts, and only a picture.
+  if (path === '/avatar' && req.method === 'GET') {
+    const from = url.searchParams.get('u') || '';
+    if (from.length > 300 || !AVATAR.test(from)) return new Response(null, { status: 404 });
+    const hit = cache && await cache.match(req);
+    if (hit) return hit;
+    const r = await fetchImpl(from, { redirect: 'manual', signal: AbortSignal.timeout(4000) }).catch(() => null);
+    const type = /^image\/(?:jpeg|png|webp)(?=;|$)/.exec(r?.headers.get('content-type') || '')?.[0];
+    if (!r?.ok || !type) return new Response(null, { status: 404 });
+    const res = new Response(r.body, { headers: { 'content-type': type, 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
+    if (cache) await cache.put(req, res.clone());
     return res;
   }
   const ck = await clicks(req, env); if (ck) return ck;
