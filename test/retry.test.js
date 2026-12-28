@@ -155,8 +155,8 @@ describe('a place with a street address', () => {
   });
   test('an address in a plain paragraph counts, a street in a sentence or a footer does not', () => {
     const p = (text) => isLocal(`<main><p>${text}</p></main>`);
-    for (const yes of ['Mestni trg 5, 1000 Ljubljana', 'Find us at 123 Main Street, Springfield, IL 62701', 'Hauptstraße 12a, 10115 Berlin', '10 Downing Street, London SW1A 2AA', 'Rue de Rivoli 12, 75001 Paris']) expect([yes, p(yes)]).toEqual([yes, true]);
-    for (const no of ['We started on 5 Main Street with nothing.', 'Used by 12000 teams in 2026', 'Top 10 ways to grow, 2026 edition', 'The 3 step drive to 10000 users']) expect([no, p(no)]).toEqual([no, false]);
+    for (const yes of ['Mestni trg 5, 1000 Ljubljana', 'Find us at 123 Main Street, Springfield, IL 62701', 'Hauptstraße 12a, 10115 Berlin', '10 Downing Street, London SW1A 2AA', 'Rue de Rivoli 12, 75001 Paris', 'Hauptstraße 12A, 10115 Berlin', '12A Main Street, Springfield, IL 62701', 'Baker Street 5 is old. Now: 221B Baker Street, London NW1 6XE']) expect([yes, p(yes)]).toEqual([yes, true]);
+    for (const no of ['We started on 5 Main Street with nothing.', 'We started on 5 Main Street with nothing in 2026.', 'We moved to 5 Main Street in 2026.', 'Used by 12000 teams in 2026', 'Top 10 ways to grow, 2026 edition', 'The 3 step drive to 10000 users']) expect([no, p(no)]).toEqual([no, false]);
     expect(isLocal('<main>An app</main><footer><p>Mestni trg 5, 1000 Ljubljana</p></footer>')).toBe(false);
     expect(isLocal('<main><span itemprop="streetAddress">Market 1</span></main>')).toBe(true);
   });
