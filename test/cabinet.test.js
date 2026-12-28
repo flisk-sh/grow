@@ -105,16 +105,6 @@ describe('cabinet', () => {
     const other = await session(e);
     expect((await call(e, other, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/3' })).status).toBe(404);
   });
-  test('a database from before the card column gets it, and keeps its posts', async () => {
-    const e = env();
-    const c = await session(e);
-    const { id } = await (await call(e, c, '/api/sites', { url: 'https://readme.flisk.si/' })).json();
-    e.DB.raw.exec('ALTER TABLE leads DROP COLUMN card');
-    e.DB.raw.query("INSERT INTO leads (site_id, url, source, title, text, author, at, status, found) VALUES (?, 'https://b/1', 'Bluesky', '', 'x', 'x', ?, 'replied', 1)").run(id, now);
-    const { leads } = await (await call(e, c, `/api/sites/${id}/leads`)).json();
-    expect(leads).toHaveLength(1);
-    expect(leads[0].card).toBeNull();
-  });
   test('/avatar gives a picture from X or Bluesky and nothing else', async () => {
     const asked = [];
     let type = 'image/jpeg';

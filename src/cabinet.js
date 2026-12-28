@@ -105,14 +105,6 @@ async function finishSignIn(req, env, who) {
 
 const SOURCES = { x: 'X', bluesky: 'Bluesky', hackernews: 'Hacker News', reddit: 'Reddit' };
 
-// `card` came after the first cabinets (ADR 0002). The deploy does not run schema.sql, so the column is added here, once.
-const upToDate = new WeakSet();
-async function cardColumn(db) {
-  if (upToDate.has(db)) return;
-  await db.prepare('ALTER TABLE leads ADD COLUMN card TEXT').run().catch((e) => { if (!/duplicate column/i.test(String(e?.message))) throw e; });
-  upToDate.add(db);
-}
-
 // Routes under /me, /auth and /api/me|sites|leads|listings. Returns null when the path is not the cabinet's.
 export async function cabinet(req, env, deps = {}) {
   const url = new URL(req.url);
@@ -203,7 +195,6 @@ export async function cabinet(req, env, deps = {}) {
       await env.DB.prepare('UPDATE sites SET keywords = ?, listened = 0 WHERE id = ?').bind(k.join(', '), site.id).run();
       return json(200, { keywords: k.join(', ') });
     }
-    if (action === 'leads' || action === 'listen') await cardColumn(env.DB);
     if (req.method === 'POST' && action === 'listen') {
       const wait = site.listened + LISTEN_EVERY_MS - Date.now();
       let added = 0;

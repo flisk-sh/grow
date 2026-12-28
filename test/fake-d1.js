@@ -1,10 +1,12 @@
-// A small D1 stand-in on bun:sqlite, so the tests run the real SQL from schema.sql.
+// A small D1 stand-in on bun:sqlite, so the tests run the real SQL from schema.sql and migrations/.
 import { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 export function fakeD1() {
   const db = new Database(':memory:');
   db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.query(sql).get(...args) ?? null,
