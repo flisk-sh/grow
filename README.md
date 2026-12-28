@@ -154,7 +154,7 @@ bunx wrangler@4.171.0 secret put INFERENCE_KEY      # a key from inference.flisk
 bunx wrangler@4.171.0 deploy
 ```
 
-The cabinet uses the same schema: `bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql`.
+A deploy applies `schema.sql` and `migrations/` by itself; a new column goes in `migrations/`. By hand, the cabinet uses the same schema: `bunx wrangler@4.171.0 d1 execute flisk-grow --remote --file schema.sql`.
 
 ### Examples
 

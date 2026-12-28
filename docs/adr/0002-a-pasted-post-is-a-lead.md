@@ -15,7 +15,7 @@ Grow draws the posts it drafts for you as X and Bluesky cards. The posts of real
 4. The clean-up of loose matches leaves a pasted post alone. `found` is minus the time it was pasted, so the table does not change, and the newest paste comes first in the list, however old the post is.
 
 5. The photo, the check and the counts are kept as JSON in `leads.card`, and are as old as the last search or paste. The photo is asked for through our own `/avatar`, which only takes pictures from X's and Bluesky's picture hosts, so a visitor's browser does not talk to them.
-6. The Worker adds the `card` column itself on first use, because a deploy does not run `schema.sql`.
+6. The `card` column is in `migrations/`, which a deploy runs before the new code. `schema.sql` cannot add a column to a table that exists.
 
 ## Considered options
 
