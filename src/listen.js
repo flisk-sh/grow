@@ -40,7 +40,23 @@ export async function searchHN(q, since, fetchImpl) {
     author: clip(h.author, 60),
     author_url: h.author ? `https://news.ycombinator.com/user?id=${encodeURIComponent(h.author)}` : '',
     at: (h.created_at_i || 0) * 1000,
+    // A comment also names its story; the points and the link belong to a story only.
+    card: h.title ? postExtras({ link: h.url, likes: h.points, replies: h.num_comments }) : null,
   }));
+}
+
+// The only two places a profile picture may come from. The card asks for it at /avatar, so a visitor's browser never talks to them.
+export const AVATAR = /^https:\/\/(?:pbs\.twimg\.com\/profile_images\/[\w./-]+|cdn\.bsky\.app\/img\/avatar_thumbnail\/plain\/[\w:.%-]+\/[\w@.-]+)$/;
+
+// What makes a post card look like the real one, as JSON, or null. A count the network did not give is left out, never 0.
+export function postExtras(p) {
+  const out = {};
+  if (typeof p.avatar === 'string' && p.avatar.length <= 300 && AVATAR.test(p.avatar)) out.avatar = p.avatar;
+  if (p.verified === true) out.verified = true;
+  if (typeof p.link === 'string' && p.link.length <= 500 && /^https?:\/\//i.test(p.link)) out.link = p.link;
+  if (typeof p.community === 'string' && /^\w{2,30}$/.test(p.community)) out.community = p.community;
+  for (const k of ['replies', 'reposts', 'likes']) if (Number.isSafeInteger(p[k]) && p[k] >= 0) out[k] = p[k];
+  return Object.keys(out).length ? JSON.stringify(out) : null;
 }
 
 export async function searchBluesky(q, since, fetchImpl) {
@@ -55,6 +71,7 @@ export async function searchBluesky(q, since, fetchImpl) {
       author: clip(p.author?.displayName || handle, 60),
       author_url: `https://bsky.app/profile/${handle}`,
       at: Date.parse(p.record?.createdAt || p.indexedAt) || 0,
+      card: postExtras({ avatar: p.author?.avatar?.replace('/img/avatar/', '/img/avatar_thumbnail/'), verified: p.author?.verification?.verifiedStatus === 'valid' || p.author?.verification?.trustedVerifierStatus === 'valid', replies: p.replyCount, reposts: p.repostCount, likes: p.likeCount }),
     };
   }).filter((l) => l.text);
 }

@@ -108,7 +108,7 @@ function Leads({id, d, reload, refresh}) {
         <Button label="Search Reddit" variant="secondary" href={safeHref(d.reddit)} target="_blank" rel="noopener noreferrer" icon={<Logo name="reddit" url="https://reddit.com" size={16} />} />
       </HStack>
       <form onSubmit={addPost}><HStack gap={2} wrap="wrap" align="end">
-        <div style={{flex: 1, minWidth: 220}}><TextInput label="Link of a post on X or Bluesky" isLabelHidden value={link} onChange={setLink} placeholder="Found one yourself? Paste a link from X or Bluesky" startIcon={ic(LinkIcon)} /></div>
+        <div style={{flex: 1, minWidth: 220}}><TextInput label="Link of a post on X, Bluesky, Hacker News or Reddit" isLabelHidden value={link} onChange={setLink} placeholder="Found one yourself? Paste a link from X, Bluesky, HN or Reddit" startIcon={ic(LinkIcon)} /></div>
         <Button label={adding ? 'Adding…' : 'Add post'} type="submit" variant="secondary" isDisabled={adding || !link.trim()} icon={ic(PlusIcon)} />
       </HStack></form>
       <Text type="supporting" color="secondary">{s.listened ? 'Last looked ' + ago(s.listened) + '.' : 'Not looked yet.'}</Text>
@@ -123,7 +123,7 @@ function Leads({id, d, reload, refresh}) {
           {l.status !== 'skip' && <Button label="Skip" size="sm" variant="ghost" onClick={mark(l, 'skip')} />}
           {l.status !== 'new' && <Button label="Back to new" size="sm" variant="ghost" onClick={mark(l, 'new')} />}
         </>;
-        if (l.source === 'X' || l.source === 'Bluesky') return <RealPostCard key={l.url} post={l} actions={actions} />;
+        if (['X', 'Bluesky', 'Hacker News', 'Reddit'].includes(l.source)) return <RealPostCard key={l.url} post={l} actions={actions} />;
         return <Card key={l.url} variant="subtle"><HStack gap={3} align="start" wrap="wrap" style={{opacity: l.status === 'new' ? 1 : 0.6}}>
           <VStack gap={1} style={{width: 130, flex: 'none'}}>
             <HStack gap={2} align="center"><Logo name={l.source} url={l.url} size={18} /><Text weight="semibold">{l.source}</Text></HStack>

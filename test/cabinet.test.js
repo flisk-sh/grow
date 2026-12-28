@@ -86,7 +86,7 @@ describe('listen', () => {
 describe('cabinet', () => {
   test('a pasted post joins the list and stays, though it uses none of the phrases', async () => {
     const asked = [];
-    let answer = () => Response.json({ url: 'https://x.com/ann/status/1', network: 'x', author: 'Ann', handle: 'ann', authorUrl: 'https://x.com/ann', text: 'loading is now thinking\n\nhi', date: '2025-09-05' });
+    let answer = () => Response.json({ url: 'https://x.com/ann/status/1', network: 'x', author: 'Ann', handle: 'ann', authorUrl: 'https://x.com/ann', text: 'loading is now thinking\n\nhi', date: '2025-09-05', avatar: 'https://pbs.twimg.com/profile_images/1/a_bigger.jpg', verified: true, replies: 0, likes: 9812 });
     const e = { ...env(), LINK_PREVIEW: { fetch: async (u) => { asked.push(String(u)); return answer(); } } };
     const c = await session(e);
     const { id } = await (await call(e, c, '/api/sites', { url: 'https://readme.flisk.si/' })).json();
@@ -96,6 +96,7 @@ describe('cabinet', () => {
     const mine = (await (await call(e, c, `/api/sites/${id}/leads`)).json()).leads.filter((l) => l.source === 'X');
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ url: 'https://x.com/ann/status/1', author: 'Ann', text: 'loading is now thinking\n\nhi', at: Date.parse('2025-09-05'), status: 'new' });
+    expect(JSON.parse(mine[0].card)).toEqual({ avatar: 'https://pbs.twimg.com/profile_images/1/a_bigger.jpg', verified: true, replies: 0, likes: 9812 });
 
     answer = () => Response.json({ error: 'gone' }, { status: 404 });
     expect((await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/2' })).status).toBe(404);
@@ -103,6 +104,28 @@ describe('cabinet', () => {
     expect((await call(e, c, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/2' })).status).toBe(502);
     const other = await session(e);
     expect((await call(e, other, `/api/sites/${id}/leads`, { url: 'https://x.com/ann/status/3' })).status).toBe(404);
+  });
+  test('a database from before the card column gets it, and keeps its posts', async () => {
+    const e = env();
+    const c = await session(e);
+    const { id } = await (await call(e, c, '/api/sites', { url: 'https://readme.flisk.si/' })).json();
+    e.DB.raw.exec('ALTER TABLE leads DROP COLUMN card');
+    e.DB.raw.query("INSERT INTO leads (site_id, url, source, title, text, author, at, status, found) VALUES (?, 'https://b/1', 'Bluesky', '', 'x', 'x', ?, 'replied', 1)").run(id, now);
+    const { leads } = await (await call(e, c, `/api/sites/${id}/leads`)).json();
+    expect(leads).toHaveLength(1);
+    expect(leads[0].card).toBeNull();
+  });
+  test('/avatar gives a picture from X or Bluesky and nothing else', async () => {
+    const asked = [];
+    let type = 'image/jpeg';
+    const get = (u) => handle(new Request('https://grow.flisk.si/avatar?u=' + encodeURIComponent(u)), env(), { fetch: async (x) => { asked.push(x); return new Response('x', { headers: { 'content-type': type } }); } });
+    expect((await get('https://pbs.twimg.com/profile_images/1/a_bigger.jpg')).headers.get('content-type')).toBe('image/jpeg');
+    expect((await get('https://cdn.bsky.app/img/avatar_thumbnail/plain/did:plc:1/abc')).status).toBe(200);
+    type = 'image/svg+xml';
+    expect((await get('https://pbs.twimg.com/profile_images/1/a.svg')).status).toBe(404);
+    asked.length = 0;
+    for (const bad of ['', 'https://evil.example/a.jpg', 'https://pbs.twimg.com.evil.example/profile_images/a.jpg', 'https://pbs.twimg.com/profile_images/a.jpg?x=https://e', 'http://127.0.0.1/']) expect((await get(bad)).status).toBe(404);
+    expect(asked).toEqual([]);
   });
   test('an old post is seen after pasting, also when 300 newer ones are in the list', async () => {
     const posts = { 1: '2020-01-01', 2: '2019-01-01' };

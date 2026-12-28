@@ -1,4 +1,4 @@
-# 0002. A pasted post on X or Bluesky is a card to answer
+# 0002. A pasted post on X, Bluesky, Hacker News or Reddit is a card to answer
 
 - Status: Accepted (2026-12-28, asked for by the owner)
 - Uses flisk-sh/link-preview [ADR 0001](https://github.com/flisk-sh/link-preview/blob/main/docs/adr/0001-a-post-becomes-a-card.md)
@@ -9,10 +9,13 @@ Grow draws the posts it drafts for you as X and Bluesky cards. The posts of real
 
 ## Decision
 
-1. The cabinet takes the link of one post on X or Bluesky. The post joins "People talking about it", to answer, mark or skip like the rest.
+1. The cabinet takes the link of one post on X, Bluesky, Hacker News or Reddit. The post joins "People talking about it", to answer, mark or skip like the rest.
 2. link-preview.flisk.si reads the post, through a service binding. Grow does not talk to X itself.
-3. A real post from X or Bluesky is shown in the same card as the drafts. It has no typing animation and no heart to press, so nobody takes a real person's words for a draft.
+3. A real post from X or Bluesky is laid out as the network lays it out: photo, name, check, handle and date, the text, the counts. A Hacker News story and a Reddit post look like they do there. It is the card of link-preview, with our buttons under it. It has no typing animation and no heart to press, so nobody takes a real person's words for a draft.
 4. The clean-up of loose matches leaves a pasted post alone. `found` is minus the time it was pasted, so the table does not change, and the newest paste comes first in the list, however old the post is.
+
+5. The photo, the check and the counts are kept as JSON in `leads.card`, and are as old as the last search or paste. The photo is asked for through our own `/avatar`, which only takes pictures from X's and Bluesky's picture hosts, so a visitor's browser does not talk to them.
+6. The Worker adds the `card` column itself on first use, because a deploy does not run `schema.sql`.
 
 ## Considered options
 
@@ -24,4 +27,4 @@ Grow draws the posts it drafts for you as X and Bluesky cards. The posts of real
 
 - Grow keeps the author's name, the text and the link until the person removes the site, as it already does for posts it finds. A post deleted on X stays in the list until then.
 - When link-preview or X does not answer, only adding a post fails. The rest of the cabinet works.
-- The card shows a letter, not the profile picture: the network's open address does not give one.
+- When the network gives no photo, the card shows a letter. X gives link-preview neither photo nor counts, and Reddit no votes, so those are left out.
