@@ -31,7 +31,7 @@ import LangPill from './LangPill.jsx';
 import ExamplePlan from './ExamplePlan.jsx';
 import {CardWithHeader} from './CardHeader.jsx';
 import {safeHref, withScheme, cleanPath} from './safe.js';
-import {NEXT, forgetPlan, plansSeen, sawPlan, stepAt, stepHash} from './plan-menu.js';
+import {NEXT, forgetPlan, plansSeen, sawPlan, stepAt, stepHash, stepSignals} from './plan-menu.js';
 
 const GitHubIcon = () => <Logo name="GitHub" size={18} />;
 const ic = (I) => <Icon icon={I} size="sm" />;
@@ -250,10 +250,12 @@ function nextsOf(plan) {
 // A plan with nothing to do first opens at its first step.
 const shownStep = (step, plan) => (step === NEXT && !nextsOf(plan).length ? 0 : step);
 
-function PlanView({id, plan, onPlan, step}) {
+function PlanView({id, plan, onPlan, onTicks, step}) {
   const [busyKey, setBusyKey] = useState('');
   const ex = id === 'example';
   const [done, setDone] = useState(() => loadDone(id));
+  // Kept in this browser, and told to the menu, which counts the ticks too.
+  useEffect(() => { try { localStorage.setItem(doneKey(id), JSON.stringify([...done])); } catch { /* storage blocked */ } onTicks?.(done); }, [id, done, onTicks]);
   const [saveAsk, setSaveAsk] = useState('');
   const [said, setSaid] = useState('');
   // One thumbs on the whole plan: the old classic page had this, the new app lost it, and it is how we learn a plan was bad.
@@ -268,12 +270,12 @@ function PlanView({id, plan, onPlan, step}) {
         const r = await fetch('/api/rewrite', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({id, kind, index, tweak: tweak || undefined, note: note || undefined})});
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'The rewrite did not work. Press again.');
-        setDone((d) => { const n = new Set(d); n.delete((kind === 'email' ? 'mail' : kind) + index); try { localStorage.setItem(doneKey(id), JSON.stringify([...n])); } catch { /* storage blocked */ } return n; });
+        setDone((d) => { const n = new Set(d); n.delete((kind === 'email' ? 'mail' : kind) + index); return n; });
         onPlan(j.plan); toast('Rewritten');
       } catch (e) { toast(e.message); } finally { setBusyKey(''); }
     }};
   };
-  const toggle = (k) => setDone((d) => { const n = new Set(d); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem(doneKey(id), JSON.stringify([...n])); } catch { /* storage blocked */ } return n; });
+  const toggle = (k) => setDone((d) => { const n = new Set(d); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   useEffect(() => { document.title = (plan.kind === 'followers' ? 'Followers plan for @' + plan.handle : 'Grow plan for ' + planName(plan.url)) + ' · Flisk Grow'; }, [plan]);
   const title = plan.kind === 'followers' ? 'A followers plan for @' + plan.handle : 'A plan for ' + planName(plan.url);
 
@@ -428,7 +430,7 @@ function Home({onPlan}) {
 
 // ---------- shell ----------
 // What the menu says about Grow. The menu itself is the one of every Flisk portal (Menu.jsx and web/kit).
-function menuOf({plan, id, me, step, plans}) {
+function menuOf({plan, id, me, step, plans, ticks}) {
   const here = pageAt(withoutLang(location.pathname, PREFIX));
   const steps = plan && plan.kind !== 'followers' ? STEPS : [];
   const at = steps.length ? shownStep(step, plan) : NEXT;
@@ -439,9 +441,10 @@ function menuOf({plan, id, me, step, plans}) {
   // A step of the page that is open is linked by its "#" alone, so the browser never loads the page again and loses an unsaved plan.
   const path = me ? cabinet : hash || here;
   const step_ = (base, whole) => (s, i) => ({label: s.t, to: base + stepHash(i), full: whole + stepHash(i), picture: s.picture, icon: s.icon});
+  const said = plan && steps.length ? stepSignals(plan, ticks) : [];
   let rows = [];
   if (plan && !me) rows = steps.length
-    ? [...(nextsOf(plan).length ? [{label: 'Your next step', to: stepHash(NEXT), full: here + stepHash(NEXT), picture: 'build-me-an-app', icon: ArrowRightIcon}] : []), ...steps.map(step_('', here))]
+    ? [...(nextsOf(plan).length ? [{label: 'Your next step', to: stepHash(NEXT), full: here + stepHash(NEXT), picture: 'build-me-an-app', icon: ArrowRightIcon}] : []), ...steps.map(step_('', here)).map((row, i) => ({...row, signal: said[i]}))]
     : [{label: t('navThisPlan'), to: here, picture: 'doc', icon: DocumentTextIcon}];
   else if (isFree) rows = STEPS.map(step_(pageAt('/example'), pageAt('/example')));
   const live = liveOf({t, pageAt, plans, planId: id, hash, steps: rows, stepsTitle: isFree ? t('navExample') : undefined, isMe: me,
@@ -503,6 +506,8 @@ export default function App() {
   const [made, setMade] = useState(false);
   const [step, setStep] = useState(() => stepAt(location.hash));
   const [plans, setPlans] = useState(() => plansSeen(localStore()));
+  // What is ticked off in the open plan.
+  const [ticks, setTicks] = useState(() => new Set());
   const page = useRef(null);
   // A rewrite that ends after another plan was chosen must not bring its own plan back.
   const openId = useRef(id);
@@ -528,7 +533,7 @@ export default function App() {
   const nameOf = (p) => (p.kind === 'followers' ? '@' + p.handle : planName(p.url));
   // A plan that is ready after the person went to another page waits in the menu.
   const onPlan = (newId, p, isWaitedFor) => { if (!isWaitedFor) { setPlans(sawPlan(localStore(), newId, nameOf(p))); return; } setMade(true); if (newId) history.pushState(null, '', pageAt('/p/' + newId)); shown.current = location.pathname; setStep(NEXT); setId(newId || 'guide'); setPlan(p); };
-  const menu = menuOf({plan, id, me, step, plans});
+  const menu = menuOf({plan, id, me, step, plans, ticks});
   const config = configOf({t, pageAt});
   const sidebar = <Sidebar config={config} live={menu.live} path={menu.path} onSearch={() => setIsFinding(true)} />;
   // On a phone the sidebar draws its own drawer: "drawer" leaves out the icons at its foot.
@@ -549,7 +554,7 @@ export default function App() {
       <div ref={page} style={{height: '100%', overflow: 'auto'}}>
         {me ? <Cabinet /> : error ? <div className="page"><VStack gap={3}><Banner status="error" title={error} /><div><Button label={t('newPlan')} variant="primary" icon={ic(PlusIcon)} onClick={() => go('/')} /></div></VStack></div>
           : id && !plan ? <div className="page"><Text color="secondary">{t('loading')}</Text></div>
-          : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={(p) => { if (openId.current === id) setPlan(p); }} step={shownStep(step, plan)} />
+          : plan ? <PlanView key={id} id={id === 'guide' ? '' : id} plan={plan} onPlan={(p) => { if (openId.current === id) setPlan(p); }} onTicks={setTicks} step={shownStep(step, plan)} />
           : <Home onPlan={onPlan} />}
       </div>
       {made && plan && <StarAsk />}

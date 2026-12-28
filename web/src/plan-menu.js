@@ -20,4 +20,17 @@ export function sawPlan(store, id, name, now = Date.now()) {
   if (!isPlan({ id, name, at: now }) || all.some((x) => x.id === id)) return all;
   return write(store, [{ id, name, at: now }, ...all].slice(0, 10));
 }
+/**
+ * What each of the five steps would answer, in the order of STEPS: what is left to fix on the page, then how much of each list is ticked off.
+ * `done` holds the ids of the ticks: mail0, post1, list2, place3. A step without a list says nothing.
+ */
+export function stepSignals(plan, done) {
+  const left = plan.check?.fixes ? plan.check.fixes.filter((f) => f.status !== 'pass').length : undefined;
+  const ticks = (id, list) => {
+    const all = list?.length ?? 0, n = Array.from({ length: all }, (_, i) => done.has(id + i)).filter(Boolean).length;
+    return all ? { text: `${n}/${all}`, tone: n === all ? 'good' : 'quiet' } : undefined;
+  };
+  return [left === undefined ? undefined : left ? { text: `${left} to fix`, tone: 'warn' } : { text: 'Ready', tone: 'good' },
+    ticks('place', plan.places), ticks('mail', plan.emails), ticks('post', plan.posts), ticks('list', plan.listings)];
+}
 export const forgetPlan = (store, id) => write(store, plansSeen(store).filter((x) => x.id !== id));
