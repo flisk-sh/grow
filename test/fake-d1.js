@@ -6,7 +6,7 @@ export function fakeD1() {
   const db = new Database(':memory:');
   db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
   const dir = new URL('../migrations/', import.meta.url);
-  for (const f of readdirSync(dir).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  for (const f of readdirSync(dir).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) db.exec(readFileSync(new URL(f, dir), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.query(sql).get(...args) ?? null,
