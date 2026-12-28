@@ -103,6 +103,8 @@ async function finishSignIn(req, env, who) {
   return res;
 }
 
+const SOURCES = { x: 'X', bluesky: 'Bluesky', hackernews: 'Hacker News', reddit: 'Reddit' };
+
 // `card` came after the first cabinets (ADR 0002). The deploy does not run schema.sql, so the column is added here, once.
 const upToDate = new WeakSet();
 async function cardColumn(db) {
@@ -253,11 +255,11 @@ export async function cabinet(req, env, deps = {}) {
       if (!env.LINK_PREVIEW) return json(503, { error: 'Adding a post is not set up yet.' });
       const r = await env.LINK_PREVIEW.fetch('https://link-preview.flisk.si/api/post?url=' + encodeURIComponent(String(body.url || '').slice(0, 500)), { signal: AbortSignal.timeout(10000) }).catch(() => null);
       const post = r && await r.json().catch(() => null);
-      if (r?.status === 400) return json(400, { error: 'Paste the link of one post on X or Bluesky.' });
+      if (r?.status === 400) return json(400, { error: 'Paste the link of one post on X, Bluesky, Hacker News or Reddit.' });
       if (r?.status === 404) return json(404, { error: 'This post is deleted, private or was never there.' });
-      if (!r?.ok || !post?.url || !post.text) return json(502, { error: 'Could not read the post now. Try again in a minute.' });
-      await env.DB.prepare("INSERT INTO leads (site_id, url, source, title, text, author, author_url, at, status, found, card) VALUES (?, ?, ?, '', ?, ?, ?, ?, 'new', ?, ?) ON CONFLICT(site_id, url) DO UPDATE SET status = 'new', found = excluded.found, card = COALESCE(excluded.card, card)")
-        .bind(site.id, post.url, post.network === 'x' ? 'X' : 'Bluesky', String(post.text).slice(0, 2000), String(post.author).slice(0, 60), post.authorUrl, Date.parse(post.date) || Date.now(), -Date.now(), postExtras(post)).run();
+      if (!r?.ok || !post?.url || !(post.text || post.title)) return json(502, { error: 'Could not read the post now. Try again in a minute.' });
+      await env.DB.prepare("INSERT INTO leads (site_id, url, source, title, text, author, author_url, at, status, found, card) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?) ON CONFLICT(site_id, url) DO UPDATE SET status = 'new', found = excluded.found, card = COALESCE(excluded.card, card)")
+        .bind(site.id, post.url, SOURCES[post.network] || 'Bluesky', String(post.title || '').slice(0, 300), String(post.text || '').slice(0, 2000), String(post.author).slice(0, 60), post.authorUrl, Date.parse(post.date) || Date.now(), -Date.now(), postExtras(post)).run();
       return json(200, { ok: true, url: post.url });
     }
     if (req.method === 'GET' && action === 'leads') {

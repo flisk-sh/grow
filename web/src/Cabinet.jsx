@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Card} from '@astryxdesign/core/Card';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -84,6 +84,10 @@ function Leads({id, d, reload, refresh}) {
     try { const j = await api('/api/sites/' + id + '/listen', {}); toast(j.next ? 'Looked recently. Next look in ' + j.next + ' min.' : j.added + ' new posts'); setFilter('new'); await reload(); refresh(); } catch (e) { toast(e.message); }
     setBusy(false);
   };
+  // A site that was never searched (saved from a plan, or new phrases) is searched when it is opened, not only when
+  // someone presses the button. Otherwise it reads as "found nothing".
+  const looked = useRef(false);
+  useEffect(() => { if (!s.listened && !looked.current) { looked.current = true; void listenNow(); } }, []);
   const saveKw = async () => { try { const j = await api('/api/sites/' + id + '/keywords', {keywords: kw}); setKw(j.keywords); toast('Saved'); void listenNow(); } catch (e) { toast(e.message); } };
   const addPost = async (e) => {
     e.preventDefault(); setAdding(true);
@@ -104,7 +108,7 @@ function Leads({id, d, reload, refresh}) {
         <Button label="Search Reddit" variant="secondary" href={safeHref(d.reddit)} target="_blank" rel="noopener noreferrer" icon={<Logo name="reddit" url="https://reddit.com" size={16} />} />
       </HStack>
       <form onSubmit={addPost}><HStack gap={2} wrap="wrap" align="end">
-        <div style={{flex: 1, minWidth: 220}}><TextInput label="Link of a post on X or Bluesky" isLabelHidden value={link} onChange={setLink} placeholder="Found one yourself? Paste a link from X or Bluesky" startIcon={ic(LinkIcon)} /></div>
+        <div style={{flex: 1, minWidth: 220}}><TextInput label="Link of a post on X, Bluesky, Hacker News or Reddit" isLabelHidden value={link} onChange={setLink} placeholder="Found one yourself? Paste a link from X, Bluesky, HN or Reddit" startIcon={ic(LinkIcon)} /></div>
         <Button label={adding ? 'Adding…' : 'Add post'} type="submit" variant="secondary" isDisabled={adding || !link.trim()} icon={ic(PlusIcon)} />
       </HStack></form>
       <Text type="supporting" color="secondary">{s.listened ? 'Last looked ' + ago(s.listened) + '.' : 'Not looked yet.'}</Text>
@@ -119,7 +123,7 @@ function Leads({id, d, reload, refresh}) {
           {l.status !== 'skip' && <Button label="Skip" size="sm" variant="ghost" onClick={mark(l, 'skip')} />}
           {l.status !== 'new' && <Button label="Back to new" size="sm" variant="ghost" onClick={mark(l, 'new')} />}
         </>;
-        if (l.source === 'X' || l.source === 'Bluesky') return <RealPostCard key={l.url} post={l} actions={actions} />;
+        if (['X', 'Bluesky', 'Hacker News', 'Reddit'].includes(l.source)) return <RealPostCard key={l.url} post={l} actions={actions} />;
         return <Card key={l.url} variant="subtle"><HStack gap={3} align="start" wrap="wrap" style={{opacity: l.status === 'new' ? 1 : 0.6}}>
           <VStack gap={1} style={{width: 130, flex: 'none'}}>
             <HStack gap={2} align="center"><Logo name={l.source} url={l.url} size={18} /><Text weight="semibold">{l.source}</Text></HStack>
@@ -218,7 +222,6 @@ export default function Cabinet() {
     try {
       const j = await api('/api/sites', {url: withScheme(url)}); setUrl(''); setSt({text: '', bad: false});
       pickSite(j.id); await load(j.id);
-      api('/api/sites/' + j.id + '/listen', {}).then(() => load(j.id)).catch(() => {});
     } catch (x) { setSt({text: x.message, bad: true}); }
   };
   return (
