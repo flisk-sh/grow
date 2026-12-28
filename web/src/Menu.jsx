@@ -17,7 +17,7 @@ export function liveOf({t, pageAt, plans, planId, hash, steps, stepsTitle, isMe,
   const planAt = (id) => pageAt('/p/' + id) + (isMe ? '' : hash);
   const scope = plans.length > 0 ? {label: t('plans'), placeholder: t('plans'), now: plans.some((p) => p.id === planId) ? planAt(planId) : undefined,
     options: plans.map((p) => ({label: p.name, to: planAt(p.id)}))} : undefined;
-  const item = (s) => ({label: s.label, to: s.to, picture: s.picture, icon: s.icon});
+  const item = (s) => ({label: s.label, to: s.to, picture: s.picture, icon: s.icon, signal: s.signal});
   const own = [
     {label: t('navHome'), to: pageAt('/'), picture: 'websites', icon: HomeIcon},
     {label: t('navCabinet'), to: cabinet, picture: 'library', icon: BookOpenIcon},
