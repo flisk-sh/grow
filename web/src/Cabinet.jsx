@@ -243,7 +243,12 @@ export default function Cabinet() {
       {me && me.sites.length > 0 && <div><SegmentedControl label="Your sites" value={cur} onChange={pickSite}>
         {me.sites.map((s) => <SegmentedControlItem key={s.id} value={s.id} label={host(s.url) + (s.new_leads ? ' · ' + s.new_leads : '')} />)}
       </SegmentedControl></div>}
-      {me && !me.sites.length && <Card variant="subtle"><HStack gap={2} align="center"><Icon icon={BookmarkIcon} size="md" /><Text color="secondary">No sites yet. Add the link to something you made.</Text></HStack></Card>}
+      {me && !me.sites.length && <VStack gap={3}>
+        <Heading level={2}>Your first leads in three steps</Heading>
+        {[['1. Add your link', 'Paste the address of something you made in the box above.'],
+          ['2. See who talks about it', 'Grow finds people who talk about the problem your site solves.'],
+          ['3. Answer them yourself', 'Open a conversation and reply. Nothing is posted for you.']].map(([title, about]) => <Card key={title} variant="subtle"><VStack gap={1}><Heading level={3}>{title}</Heading><Text color="secondary">{about}</Text></VStack></Card>)}
+      </VStack>}
       {me && cur && <Site key={cur} id={cur} me={me} refresh={() => load()} onGone={() => { setCur(''); history.replaceState(null, '', '/me'); load(''); }} />}
     </VStack></div>
   );
