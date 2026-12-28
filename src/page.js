@@ -1009,7 +1009,7 @@ export function page({ planId = '', prefill = '', share = null } = {}) {
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://grow.flisk.si/">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">
 <style>${CSS}</style>
-<script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
+<script src="/api/trace.js"></script><script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="Find your first customers with a plan made from your link." defer></script>
 <div class="wrap">
 <div class="dateline"><span>Vol. 1 · No. ${edNo} · ${edDate}</span><span>Free · No sign-in · Beta</span><span>Printed fresh in 20 seconds</span></div>

@@ -35,10 +35,16 @@ service = "flisk-ranker"
 binding = "LINK_PREVIEW"
 service = "link-preview"
 
-# Problems go to traces.flisk.si (flisk-sh/traces). Secret TRACE_KEY is this app's key there (TRACE_KEY_GROW on the traces Worker).
+# Problems go to traces.flisk.si (flisk-sh/connectors ADR 0149). Cloudflare passes the name on, so there is no key.
 [[services]]
 binding = "TRACES"
 service = "flisk-traces"
+entrypoint = "Intake"
+props = { app = "grow" }
+
+# The commit of the running version, for those rows.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
 
 [[d1_databases]]
 binding = "DB"

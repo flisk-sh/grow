@@ -94,4 +94,3 @@ export const apiCall = (env, cookie, path, body, deps) => handle(new Request(ORI
 export const budgetOut = async () => new Response(JSON.stringify({ error: { message: 'Daily budget used' } }), { status: 429, headers: { 'content-type': 'application/json' } });
 
 // A TRACES binding that pushes every row it is sent onto `sent`.
-export const fakeTraces = (sent) => ({ fetch: async (u, init) => { sent.push(JSON.parse(init.body)); return new Response('{}'); } });

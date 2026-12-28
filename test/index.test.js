@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import vm from 'node:vm';
 import { handle } from '../src/index.js';
 import { fakeD1 } from './fake-d1.js';
-import { MODEL_PLAN, VISITOR, VISITOR_2, VISITOR_3, VISITOR_4, VISITOR_5, VISITOR_6, budgetOut, classicMainScript, emailDrafts, fakeCache, fakeFetch, fakeTraces, hostOf, makeApp, planRequest } from './fixtures.js';
+import { MODEL_PLAN, VISITOR, VISITOR_2, VISITOR_3, VISITOR_4, VISITOR_5, VISITOR_6, budgetOut, classicMainScript, emailDrafts, fakeCache, fakeFetch, hostOf, makeApp, planRequest } from './fixtures.js';
 
 const setup = (vars = {}) => {
   const app = makeApp(vars);
@@ -240,7 +240,7 @@ describe('model out of budget', () => {
 describe('traces', () => {
   test('a budget-out plan sends one capped trace and no prompt or link', async () => {
     const sent = [];
-    const s = setup({ INFERENCE: { fetch: budgetOut }, TRACE_KEY: 'k', TRACES: fakeTraces(sent) });
+    const s = setup({ INFERENCE: { fetch: budgetOut }, TRACES: { report: async (row) => (sent.push(row), { ok: true }) } });
     await s.post('https://x.com/brookservers');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ route: '/api/plan', kind: 'capped', actual: 'playbook' });

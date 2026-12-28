@@ -13,7 +13,7 @@ import { clicks } from './clicks.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { ICON_SVG, TOUCH_PNG_BASE64 } from './icon.js';
 import { OG_IMAGE_PNG } from './og-image.js';
-import { sendTrace, traced } from './trace.js';
+import { cleanMessage, sendTrace, traced } from './trace.js';
 
 const DAY_MS = 864e5;
 // The limits a day start again at 00:00 UTC.
@@ -239,7 +239,7 @@ async function route(req, env, deps = {}) {
     if (out.error === 'timeout' && out.fallback) return json(200, { ...(await keep(out.fallback)), generic: true, slow: true });
     if (out.error === 'timeout') return json(504, { error: 'The model took too long to answer. Press the button again in a minute.' });
     // Any other model failure also gives the general playbook: an owner gets something to do, and the trace keeps the fault visible.
-    if (out.error) await sendTrace(env, { route: '/api/plan', kind: out.error === 'busy' ? 'capped' : 'error', why: out.error === 'busy' ? `${/daily|budget/i.test(out.message) ? 'the model budget is used up' : 'the free models are busy'}: served the general playbook` : `${out.message}: served the general playbook`, status: 200, expected: 'model', actual: 'playbook' });
+    if (out.error) sendTrace(env, deps.ctx, { route: '/api/plan', kind: out.error === 'busy' ? 'capped' : 'error', why: out.error === 'busy' ? `${/daily|budget/i.test(out.message) ? 'the model budget is used up' : 'the free models are busy'}: served the general playbook` : `${cleanMessage(out.message)}: served the general playbook`, status: 200, expected: 'model', actual: 'playbook' });
     const general = out.error === 'busy' ? { generic: true } : { generic: true, slow: true };
     if (out.error && profileOf(link)) return json(200, { ...(await keep({ url: link, ...genericFollowers(profileOf(link), about), tools: [] })), ...general });
     if (out.error && out.fallback) return json(200, { ...(await keep(out.fallback)), ...general });
@@ -301,8 +301,11 @@ export async function handle(req, env, deps = {}) {
   return res;
 }
 
+// A problem goes to traces.flisk.si, also one of a page in the visitor's browser (src/trace.js).
+const handler = traced((req, env, ctx) => handle(req, env, { ctx }), { browser: true });
+
 export default {
-  fetch: traced((req, env) => handle(req, env)),
+  fetch: async (req, env, ctx) => withSecurityHeaders(await handler(req, env, ctx)),
   // Daily: drop plans older than 30 days and old day counters.
   async scheduled(_e, env) {
     await env.DB.batch([

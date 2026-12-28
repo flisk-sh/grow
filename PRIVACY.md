@@ -20,6 +20,10 @@ The database holds these tables and fields:
 
 In the browser, `localStorage` (stays on the device until cleared): `grow-star-asked`, `grow:recent-urls`, `grow:plans` (the plans you opened, for the choice in the menu).
 
+## When something breaks
+
+If Grow answers with an error, is very slow or refuses a request because of a limit, or if a script of one of its pages fails in your browser, it writes a row to traces.flisk.si: the first part of the path, what kind of error it was, the place in our code, the version of Grow and, for an error on our server, the status, the time it took and a short message with quoted text, addresses, emails and keys taken out. It holds no name and no IP address, Grow does not read what you typed into the page, and the row is deleted after 14 days.
+
 ## Cookies
 
 The app sets these cookies:

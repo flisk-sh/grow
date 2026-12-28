@@ -69,7 +69,7 @@ ${THEME_COLORS}
 ${index ? '' : '<meta name="robots" content="noindex, nofollow">'}<link rel="canonical" href="${canonical}">${index && home ? hreflangLinks() : ''}
 ${ICONS}
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2"><link rel="stylesheet" href="${NEXT_CSS_PATH}">${home ? jsonLd(S, canonical, lang) : ''}
-<script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
+<script src="/api/trace.js"></script><script defer data-domain="grow.flisk.si" src="https://flisk.sh/a.js"></script></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Grow" data-icon="grow" data-accent="#22c55e" data-siblings="Cilytics,Ranker" data-text="${esc(S.barText)}" defer></script>
 <div id="root">${planId || share || bare ? '' : skeleton(S, T, lang)}</div>
 <script>window.__BOOT__=${boot};</script>
