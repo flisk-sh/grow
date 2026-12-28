@@ -161,3 +161,9 @@ describe('a place with a street address', () => {
     expect(isLocal('<main><span itemprop="streetAddress">Market 1</span></main>')).toBe(true);
   });
 });
+
+test('a very long word on a page does not slow down the search for an address', () => {
+  const start = performance.now();
+  expect(isLocal(`<p>${'A'.repeat(20_000)}</p>`)).toBe(false);
+  expect(performance.now() - start).toBeLessThan(200); // 430 ms before, under 1 ms now
+});
