@@ -83,11 +83,18 @@ export const LOCAL_LISTINGS = [
   { name: 'OpenStreetMap', why: 'The free map that many apps use. Add your place and its opening hours.', url: 'https://www.openstreetmap.org/' },
   { name: 'Facebook Page', why: 'People look up opening hours and reviews of local places there.', url: 'https://www.facebook.com/pages/create' },
 ];
+// A street with a house number, in either order: "Mestni trg 5", "123 Main Street", "Hauptstraße 12a". Its name has a capital letter.
+const STREET = /\b\d{1,5}[a-z]?,? (?:\p{Lu}[\p{L}'.-]* ){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Boulevard|Blvd|Square|Way)\b|(?:\p{Lu}\p{L}*(?:straße|strasse|straat|gade|vej)|\p{Lu}[\p{L}'.-]* (?:Straße|Strasse|ulica|cesta|trg)|(?:Ulica|Cesta|Trg|вул\.|вулиця|Rue|rue|Via|via|Calle|calle|Avenida|Plaza|Piazza)(?: [\p{L}'.-]+){1,4}),? \d{1,4}[a-z]?(?!\p{L})/u;
+// A postcode right after it, which a sentence such as "on 5 Main Street" does not have.
+const POSTCODE = /\b(?:\d{4,5}|[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}|\d{4} ?[A-Z]{2})\b/;
 // A page is about a place when it shows a street address outside its header and footer, or says so in its structured data.
 export function isLocal(html) {
   if (/"@type"\s*:\s*"(?:LocalBusiness|HairSalon|BeautySalon|BarberShop|Restaurant|CafeOrCoffeeShop|Bakery|Store|Dentist|Hotel|HealthClub)"/i.test(html)) return true;
   const body = String(html).replace(/<(nav|header|footer|aside|dialog|menu)\b[\s\S]*?<\/\1>/gi, ' ');
-  return /\d/.test(plain(/<address\b[^>]*>([\s\S]*?)<\/address>/i.exec(body)?.[1] ?? ''));
+  if (/\d/.test(plain(/<address\b[^>]*>([\s\S]*?)<\/address>/i.exec(body)?.[1] ?? '')) || /\bitemprop=["']?streetAddress\b/i.test(body)) return true;
+  // Many shops write it in a plain paragraph.
+  const text = plain(body).slice(0, 20_000), at = STREET.exec(text);
+  return !!at && POSTCODE.test(text.slice(at.index + at[0].length, at.index + at[0].length + 60));
 }
 
 // Places that allow self-promotion, each with its own rule. Fixed and checked by hand: the model never makes up a community.
@@ -546,7 +553,9 @@ async function makePlanFor(url, { fetch: fetchImpl, model, citable, key, about: 
   // left; a used-up daily limit is not asked again.
   const answerOf = (r) => r.clone().json().catch(() => null);
   const askTwice = async (system, first) => {
-    const r = await first;
+    let r;
+    // A call that never got an answer (the connection broke) gets its second try too, unless the time is up.
+    try { r = await first; } catch (e) { if (deadline.aborted) throw e; return ask(system); }
     if (r.ok || (r.status === 429 && /daily|budget/i.test((await answerOf(r))?.error?.message ?? ''))) return r;
     return ask(system).catch(() => r);
   };

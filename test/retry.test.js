@@ -83,6 +83,7 @@ describe('one of the three model calls fails', () => {
     const fn = async (u, init) => {
       if (hostOf(u) !== 'inference.flisk.si') return base(u, init);
       const status = fail[++state.n];
+      if (status === 'broken') throw new TypeError('the connection broke');
       if (status) return Response.json({ error: { message } }, { status });
       return Response.json({ choices: [{ message: { content: JSON.stringify({ ...MODEL_PLAN, emails: emails(5) }) } }] });
     };
@@ -97,6 +98,15 @@ describe('one of the three model calls fails', () => {
     expect(out.error).toBeUndefined();
     expect(out.plan.emails).toHaveLength(5);
     expect(out.plan.missing).toBeUndefined();
+  });
+
+  test.each([1, 2, 3])('call %i that never got an answer is tried once more too', async (n) => {
+    const m = flaky({ [n]: 'broken' });
+    const out = await run(m);
+    expect(m.state.n).toBe(4);
+    expect(out.error).toBeUndefined();
+    expect(out.plan.missing).toBeUndefined();
+    expect((await run(flaky({ 1: 'broken', 4: 'broken' }))).error).toBe('model');
   });
 
   test('emails that fail twice are general ones, and the buyers and places stay', async () => {
@@ -142,5 +152,12 @@ describe('a place with a street address', () => {
     expect(isLocal('<main>An app</main><footer><address>Street 5</address></footer>')).toBe(false);
     expect(isLocal('<address>write to hello@a.com</address>')).toBe(false);
     expect(isLocal('<script type="application/ld+json">{"@type": "Restaurant"}</script>')).toBe(true);
+  });
+  test('an address in a plain paragraph counts, a street in a sentence or a footer does not', () => {
+    const p = (text) => isLocal(`<main><p>${text}</p></main>`);
+    for (const yes of ['Mestni trg 5, 1000 Ljubljana', 'Find us at 123 Main Street, Springfield, IL 62701', 'Hauptstraße 12a, 10115 Berlin', '10 Downing Street, London SW1A 2AA', 'Rue de Rivoli 12, 75001 Paris']) expect([yes, p(yes)]).toEqual([yes, true]);
+    for (const no of ['We started on 5 Main Street with nothing.', 'Used by 12000 teams in 2026', 'Top 10 ways to grow, 2026 edition', 'The 3 step drive to 10000 users']) expect([no, p(no)]).toEqual([no, false]);
+    expect(isLocal('<main>An app</main><footer><p>Mestni trg 5, 1000 Ljubljana</p></footer>')).toBe(false);
+    expect(isLocal('<main><span itemprop="streetAddress">Market 1</span></main>')).toBe(true);
   });
 });
