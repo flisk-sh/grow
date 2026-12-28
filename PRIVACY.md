@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=64fb1a19 -->
+<!-- gel:privacy facts=7c25f4b6 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
@@ -11,7 +11,7 @@ The database holds these tables and fields:
 - `clicks`: day, dev, kind, page, target, x, y
 - `days`: day, n
 - `feedback`: day, item, kind, plan, value
-- `leads`: at, author, author_url, found, site_id, source, status, text, title, url
+- `leads`: at, author, author_url, card, found, site_id, source, status, text, title, url
 - `listings`: link, place, site_id, status, updated
 - `plans`: created, data, id, url
 - `posted`: at, job_id, kind, link, site_id, title
@@ -42,7 +42,7 @@ The code calls or loads these hosts:
 - analytics.flisk.si
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js)
-- traces.flisk.si
+- link-preview.flisk.si
 
 The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address.
 
@@ -58,6 +58,6 @@ Sign-in goes through login.flisk.si (GitHub).
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/grow/issues.
 
-Last generated: 2026-12-27
+Last generated: 2026-12-28
 
-<!-- gel:wrote 0431cd8e 399c5dee 54135730 effc03e1 7748873f 5143a317 15558b5a 89ee789e fc6b91c6 862823d8 55f5d110 c6ac71bc ab2dc7d0 9ad54772 fb88dccd 3ec476a8 9850c2ca cf3a8dd7 3e01d269 3baf2d24 34e6f63c 6678c2c7 752380ae bab86649 b3b64530 201e0b66 6632ffb3 780c9a20 84cb2cdf 21a7eeaf 834b1946 453acc82 79737c4f 7e8acf54 a4262e70 -->
+<!-- gel:wrote 0431cd8e 399c5dee 54135730 effc03e1 7748873f 5143a317 15558b5a ff5399a0 fc6b91c6 862823d8 55f5d110 c6ac71bc ab2dc7d0 9ad54772 fb88dccd 3ec476a8 9850c2ca cf3a8dd7 3e01d269 3baf2d24 34e6f63c 6678c2c7 752380ae bab86649 b3b64530 201e0b66 e0e09c5e 780c9a20 84cb2cdf 21a7eeaf 834b1946 453acc82 79737c4f 7e8acf54 b326460d -->
