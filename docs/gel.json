@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Opened a page", "page": ["/p/*", "/*/p/*"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "report",
