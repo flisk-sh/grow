@@ -2,7 +2,10 @@
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
+import './flisk.css';
 import './flisk-sans.css';
 import './show.css';
 
 export { neutralTheme as theme } from '@astryxdesign/theme-neutral/built';
+// Flisk's own theme, built in flisk-sh/flisk-themes (astryx/): never edit flisk.css or flisk.js here. A portal takes it with `theme: fliskTheme` (docs/adr/0012).
+export { fliskTheme } from './flisk.js';
