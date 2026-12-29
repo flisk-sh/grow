@@ -56,7 +56,7 @@ describe('sign-in through login.flisk.si', () => {
     const r = await done(env, `${browser}; ${st.cookie}`, st.s, await signToken(keys.signingKey, { login: 'octo', id: 42, aud: O }));
     const other = r.headers.getSetCookie().find((x) => x.startsWith('__Host-flisk_grow=')).split(';')[0];
     expect((await (await apiCall(env, other, '/api/me', undefined, deps)).json()).sites).toHaveLength(1);
-    const out = await handle(new Request(`${O}/auth/out`, { headers: { cookie: other } }), env, deps);
+    const out = await handle(new Request(`${O}/auth/signout`, { headers: { cookie: other } }), env, deps);
     const cleared = out.headers.getSetCookie();
     expect(cleared.some((x) => x.startsWith('__Host-flisk_grow=;') && x.includes('Max-Age=0'))).toBe(true);
     const after = await sessionCookie(env, deps);

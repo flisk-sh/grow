@@ -131,7 +131,7 @@ export async function cabinet(req, env, deps = {}) {
     const { user } = await auth.done(req, site, deps.now);
     return user ? finishSignIn(req, env, user) : auth.failed(site, '/me?signin=failed');
   }
-  if (path === '/auth/out') {
+  if (path === '/auth/signout' || path === '/auth/out') { // /auth/out is the old address
     if (isOldTab(url.searchParams.get('as'), await auth.read(req, sessionEnv(env, req)))) return oldTabPage();
     const headers = new Headers({ location: '/me' });
     headers.append('set-cookie', auth.signOut(sessionEnv(env, req)));
@@ -331,7 +331,7 @@ let ME = null; let CUR = new URLSearchParams(location.search).get('site') || '';
 async function start() {
   try { ME = await api('/api/me'); } catch (e) { $('#err').textContent = e.message; return; }
   const who = $('#who'); who.replaceChildren();
-  if (ME.user) { who.append(...whoNodes(ME.user)); const sw = el('a', 'btn', 'Switch account'); sw.href = '/auth/start?switch=1'; const a = el('a', 'btn', 'Sign out'); a.href = '/auth/out?as=' + ME.user.id; who.append(sw, ' ', a); }
+  if (ME.user) { who.append(...whoNodes(ME.user)); const sw = el('a', 'btn', 'Switch account'); sw.href = '/auth/start?switch=1'; const a = el('a', 'btn', 'Sign out'); a.href = '/auth/signout?as=' + ME.user.id; who.append(sw, ' ', a); }
   else if (ME.signIn) { who.append(el('span', 'who-am', 'Kept in this browser. ')); const a = el('a', 'btn go', 'Start free with GitHub'); a.href = '/auth/start?utm_source=grow&utm_medium=cta&utm_campaign=free-key'; who.append(a, el('span', 'who-am', ' No card. Free to start.')); }
   else who.append(el('span', 'who-am', 'Kept in this browser.'));
   if (!ME.sites.find((s) => s.id === CUR)) CUR = ME.sites[0] ? ME.sites[0].id : '';

@@ -50,17 +50,17 @@ test('a tab opened as ada saves nothing to the anonymous cabinet after a sign-ou
 
 test('Sign out of an old tab signs nobody out', async () => {
   const { env, ben } = await setup();
-  const old = await call(env, ben, '/auth/out?as=1');
+  const old = await call(env, ben, '/auth/signout?as=1');
   expect(old.status).toBe(409);
   expect(old.headers.getSetCookie()).toEqual([]);
   expect(await old.text()).toContain('You are still signed in');
-  for (const path of ['/auth/out?as=2', '/auth/out']) expect((await call(env, ben, path)).status).toBe(302);
+  for (const path of ['/auth/signout?as=2', '/auth/signout']) expect((await call(env, ben, path)).status).toBe(302);
 });
 
 test('both cabinets offer Switch account, and tell the header and the server which account they are for', async () => {
   const { env, ada } = await setup();
   const classic = await (await call(env, ada, '/classic/me')).text();
   for (const src of [classic, readFileSync(new URL('../web/src/Cabinet.jsx', import.meta.url), 'utf8')]) {
-    for (const part of ['Switch account', '/auth/start?switch=1', '/auth/out?as=', 'data-flisk-as', 'x-flisk-account']) expect(src).toContain(part);
+    for (const part of ['Switch account', '/auth/start?switch=1', '/auth/signout?as=', 'data-flisk-as', 'x-flisk-account']) expect(src).toContain(part);
   }
 });
