@@ -6,9 +6,9 @@ import { nextPage } from '../src/next.js';
 const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 test('the link box has the cursor when the front page opens, before and after the app starts', () => {
-  const served = nextPage({ index: true }).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '');
-  expect(served.match(/<[^>]*\sautofocus[\s>]/g)).toHaveLength(1);
-  expect(served).toMatch(/<input class="next-cta" data-next-cta autofocus /);
+  const served = nextPage({ index: true }).replace(/[<>]/g, '');
+  expect(served.match(/\sautofocus\s/g)).toHaveLength(1);
+  expect(served).toMatch(/input class="next-cta" data-next-cta autofocus /);
   expect(src('web/src/App.jsx')).toMatch(/htmlName="url"[^\n]* hasAutoFocus \/>/);
 });
 
