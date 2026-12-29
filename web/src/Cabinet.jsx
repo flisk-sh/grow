@@ -53,7 +53,7 @@ function Who({me}) {
             Its Log out sends data-flisk-as, the account of this page. */}
         <span className="who-am" {...(GH_LOGIN.test(String(me.user.login)) ? {'data-flisk-login': '', 'data-flisk-as': String(me.user.id)} : {})}>{me.user.login}</span>
         <Button label="Switch account" size="sm" variant="secondary" href="/auth/start?switch=1" />
-        <Button label="Sign out" size="sm" variant="secondary" href={'/auth/out?as=' + me.user.id} />
+        <Button label="Sign out" size="sm" variant="secondary" href={'/auth/signout?as=' + me.user.id} />
       </HStack>
     );
   }
