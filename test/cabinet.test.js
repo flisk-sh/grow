@@ -198,7 +198,7 @@ describe('cabinet', () => {
     const e = env();
     const issued = (await handle(new Request(`${O}/me`), e, deps)).headers.get('set-cookie');
     const c = issued.split(';')[0];
-    const out = await handle(new Request(`${O}/auth/out`, { headers: { cookie: c } }), e, deps);
+    const out = await handle(new Request(`${O}/auth/signout`, { headers: { cookie: c } }), e, deps);
     expect(out.status).toBe(302);
     const cleared = out.headers.getSetCookie().find((x) => x.startsWith('grow_s='));
     const attrs = (s) => s.split(';').slice(1).map((a) => a.trim()).filter((a) => !a.startsWith('Max-Age')).sort();
