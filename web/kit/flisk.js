@@ -173,10 +173,10 @@ export const fliskTheme = {
     "--color-border-cyan": "light-dark(#8dd2d3, #8dd2d3)",
     "--color-icon-cyan": "light-dark(#004649, #004649)",
     "--color-text-cyan": "light-dark(#004649, #004649)",
-    "--color-background-gray": "light-dark(#f0edd4, #f0edd4)",
+    "--color-background-gray": "light-dark(#f0edd4, #3a3b40)",
     "--color-border-gray": "light-dark(#d6d3b8, #d6d3b8)",
-    "--color-icon-gray": "light-dark(#4a4732, #4a4732)",
-    "--color-text-gray": "light-dark(#4a4732, #4a4732)",
+    "--color-icon-gray": "light-dark(#4a4732, #dcdde0)",
+    "--color-text-gray": "light-dark(#4a4732, #dcdde0)",
     "--color-background-green": "light-dark(#caeec8, #cdedcc)",
     "--color-border-green": "light-dark(#a2d7a0, #a8d4a6)",
     "--color-icon-green": "light-dark(#004a05, #063c0a)",
@@ -390,18 +390,19 @@ export const fliskTheme = {
     },
     "button": {
       "base": {
-        "paddingInline": "var(--spacing-4)",
+        "paddingInline": "var(--spacing-3)",
         "borderRadius": "var(--radius-full)"
       },
       "variant:secondary": {
         "backgroundColor": "transparent",
-        "borderWidth": "1.5px",
+        "borderWidth": "1px",
         "borderStyle": "solid",
         "borderColor": "light-dark(#225bff, #8fb0ff)",
         "color": "light-dark(#225bff, #8fb0ff)",
         ":hover": {
           "backgroundColor": "light-dark(#225bff14, #8fb0ff14)"
-        }
+        },
+        "paddingInline": "calc(var(--spacing-3) - 1px)"
       },
       "variant:ghost": {
         "color": "light-dark(#225bff, #8fb0ff)"
@@ -555,7 +556,7 @@ export const fliskTheme = {
     },
     "progress-bar-track": {
       "base": {
-        "backgroundColor": "light-dark(#e5e3d4, #725538)"
+        "backgroundColor": "light-dark(#e5e3d4, #2b2c31)"
       }
     },
     "progress-bar-fill": {

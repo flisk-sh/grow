@@ -13,7 +13,7 @@ export const FAMILY_FRAME: Frame = { menu: 'side', background: 'elevated' };
 
 const Look = createContext<{ mode: Mode; setMode: (m: Mode) => void; frame: Frame; setFrame: (f: Frame) => void } | null>(null);
 
-/** The theme of the portal, for the parts that draw a light island (Show.tsx). Neutral without a portal around them. */
+/** The theme of the portal, for the parts that draw a light island (Show.tsx). Flisk's without a portal around them. */
 const Brand = createContext<DefinedTheme>(theme);
 export const useBrand = () => useContext(Brand);
 
