@@ -255,10 +255,10 @@
     --color-border-cyan: light-dark(#8dd2d3, #8dd2d3);
     --color-icon-cyan: light-dark(#004649, #004649);
     --color-text-cyan: light-dark(#004649, #004649);
-    --color-background-gray: light-dark(#f0edd4, #f0edd4);
+    --color-background-gray: light-dark(#f0edd4, #3a3b40);
     --color-border-gray: light-dark(#d6d3b8, #d6d3b8);
-    --color-icon-gray: light-dark(#4a4732, #4a4732);
-    --color-text-gray: light-dark(#4a4732, #4a4732);
+    --color-icon-gray: light-dark(#4a4732, #dcdde0);
+    --color-text-gray: light-dark(#4a4732, #dcdde0);
     --color-background-green: light-dark(#caeec8, #cdedcc);
     --color-border-green: light-dark(#a2d7a0, #a8d4a6);
     --color-icon-green: light-dark(#004a05, #063c0a);
@@ -509,17 +509,18 @@
   }
 
   .astryx-button {
-    padding-inline: var(--spacing-4);
+    padding-inline: var(--spacing-3);
     border-radius: var(--radius-full);
     --_button-radius: var(--radius-full);
   }
 
   .astryx-button[data-variant="secondary"] {
     background-color: transparent;
-    border-width: 1.5px;
+    border-width: 1px;
     border-style: solid;
     border-color: light-dark(#225bff, #8fb0ff);
     color: light-dark(#225bff, #8fb0ff);
+    padding-inline: calc(var(--spacing-3) - 1px);
   }
 
   @media (hover: hover) {
@@ -711,7 +712,7 @@
   }
 
   .astryx-progress-bar-track {
-    background-color: light-dark(#e5e3d4, #725538);
+    background-color: light-dark(#e5e3d4, #2b2c31);
   }
 
   .astryx-progress-bar-fill[data-variant="success"] {
@@ -1416,10 +1417,10 @@
     --color-border-cyan: light-dark(#8dd2d3, #8dd2d3);
     --color-icon-cyan: light-dark(#004649, #004649);
     --color-text-cyan: light-dark(#004649, #004649);
-    --color-background-gray: light-dark(#f0edd4, #f0edd4);
+    --color-background-gray: light-dark(#f0edd4, #3a3b40);
     --color-border-gray: light-dark(#d6d3b8, #d6d3b8);
-    --color-icon-gray: light-dark(#4a4732, #4a4732);
-    --color-text-gray: light-dark(#4a4732, #4a4732);
+    --color-icon-gray: light-dark(#4a4732, #dcdde0);
+    --color-text-gray: light-dark(#4a4732, #dcdde0);
     --color-background-green: light-dark(#caeec8, #cdedcc);
     --color-border-green: light-dark(#a2d7a0, #a8d4a6);
     --color-icon-green: light-dark(#004a05, #063c0a);

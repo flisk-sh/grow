@@ -67,7 +67,7 @@ const noOwnStyle = {
     schema: [],
     messages: {
       prop: '"{{name}}" is a style of our own. Use the component\'s own props (variant, size, gap, padding, color) or another component.',
-      sheet: 'No stylesheet of our own. The four Astryx sheets and the three sheets of the kit are loaded once, in kit/theme.ts. A theme of the portal\'s own is loaded in portal.config.tsx.',
+      sheet: 'No stylesheet of our own. The Astryx sheets and the three sheets of the kit are loaded once, in kit/theme.ts. A theme of the portal\'s own is loaded in portal.config.tsx.',
     },
   },
   create(context) {
