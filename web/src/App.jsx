@@ -397,7 +397,7 @@ function Home({onPlan}) {
         <form onSubmit={make} noValidate>
           <datalist id="grow-recent-urls">{recent.map((r) => <option key={r} value={r} />)}</datalist>
           <div className="url-bar next-cta" data-next-cta>
-            <div className="url-field"><TextInput label={t('linkLabel')} isLabelHidden type="url" htmlName="url" autoComplete="url" value={url} onChange={setUrl} placeholder={hint} startIcon={ic(LinkIcon)} size="lg" /></div>
+            <div className="url-field"><TextInput label={t('linkLabel')} isLabelHidden type="url" htmlName="url" autoComplete="url" value={url} onChange={setUrl} placeholder={hint} startIcon={ic(LinkIcon)} size="lg" hasAutoFocus /></div>
             <Button label={t('paste')} variant="ghost" size="lg" icon={ic(ClipboardDocumentIcon)} onClick={paste} type="button" />
             <Button label={busy ? t('making') : t('make')} variant="primary" size="lg" type="submit" isDisabled={busy} />
           </div>

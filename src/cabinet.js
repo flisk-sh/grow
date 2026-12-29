@@ -433,7 +433,7 @@ export function cabinetPage() {
 <div class="wrap">
 <header class="nav"><a class="brand" href="/">Flisk Grow</a><nav class="navr" id="who"></nav></header>
 <section><h2>My cabinet</h2><p class="sub">Your sites, the people talking about the problem each one solves, and where you listed it. Nothing is posted for you.</p>
-<form id="add" novalidate><input id="addurl" type="url" inputmode="url" placeholder="https://your-site.com" aria-label="Link to add"><button class="btn go" type="submit">Add site</button></form>
+<form id="add" novalidate><input id="addurl" autofocus type="url" inputmode="url" placeholder="https://your-site.com" aria-label="Link to add"><button class="btn go" type="submit">Add site</button></form>
 <p id="addst" class="status" role="status"></p><p id="err" class="status err"></p>
 <div class="tabs" id="tabs"></div>
 <div id="none" class="empty" hidden>No sites yet. Add the link to something you made.</div>
