@@ -1,6 +1,6 @@
 # Privacy
 
-<!-- gel:privacy facts=7c25f4b6 -->
+<!-- gel:privacy facts=f1defe4c -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
@@ -52,12 +52,12 @@ Sign-in goes through login.flisk.si (GitHub).
 
 ## What is public
 
-- A static page of this portal, in public/.
+GEL found nothing here in the code it can read.
 
 ## Contact
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/grow/issues.
 
-Last generated: 2026-12-28
+Last generated: 2026-12-31
 
-<!-- gel:wrote 0431cd8e 399c5dee 54135730 effc03e1 7748873f 5143a317 15558b5a ff5399a0 fc6b91c6 862823d8 55f5d110 c6ac71bc ab2dc7d0 9ad54772 fb88dccd 3ec476a8 9850c2ca cf3a8dd7 3e01d269 3baf2d24 34e6f63c 6678c2c7 752380ae bab86649 b3b64530 201e0b66 e0e09c5e 780c9a20 84cb2cdf 21a7eeaf 834b1946 453acc82 79737c4f 7e8acf54 b326460d -->
+<!-- gel:wrote 0431cd8e 399c5dee 54135730 effc03e1 7748873f 5143a317 15558b5a ff5399a0 fc6b91c6 862823d8 55f5d110 c6ac71bc ab2dc7d0 9ad54772 fb88dccd 3ec476a8 9850c2ca cf3a8dd7 3e01d269 3baf2d24 34e6f63c 6678c2c7 752380ae bab86649 b3b64530 201e0b66 e0e09c5e 780c9a20 84cb2cdf 21a7eeaf 834b1946 f3f89b96 79737c4f 7e8acf54 a623f2ff -->
