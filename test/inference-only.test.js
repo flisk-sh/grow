@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { fileURLToPath } from 'node:url';
 
 
 describe('parseJson repairs what small models write', () => {
@@ -13,7 +14,7 @@ describe('parseJson repairs what small models write', () => {
 // Org rule: every model call goes through inference.flisk.si. No Workers AI anywhere in product code.
 describe('inference only', () => {
   const read = (p) => Bun.file(new URL(p, import.meta.url)).text();
-  const srcFiles = () => [...new Bun.Glob('**/*.js').scanSync(new URL('../src', import.meta.url).pathname)].map((f) => `../src/${f}`);
+  const srcFiles = () => [...new Bun.Glob('**/*.js').scanSync(fileURLToPath(new URL('../src', import.meta.url)))].map((f) => `../src/${f}`);
 
   test('src/ and wrangler.toml never use Workers AI', async () => {
     const banned = /env\.AI\b|\bai\.run\b|@cf\/|^\s*\[ai\]/m;
