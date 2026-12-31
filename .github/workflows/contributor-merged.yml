@@ -22,4 +22,4 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: flisk-sh/.github/.github/workflows/contributor-merged.yml@5780d67422f4671b3154b0cd5826fa1c6f887aa9 # v1.5.0+ shared contributor-merged
+    uses: flisk-sh/.github/.github/workflows/contributor-merged.yml@95cacd6256002a667d4b8ed6632d78c1b059a6d8 # v1.5.0+ shared contributor-merged
